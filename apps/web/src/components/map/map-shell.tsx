@@ -50,10 +50,7 @@ export function MapShell() {
     if (typeof window === "undefined") return;
     try {
       const canvas = document.createElement("canvas");
-      const supported = !!(
-        window.WebGLRenderingContext &&
-        (canvas.getContext("webgl") || canvas.getContext("experimental-webgl"))
-      );
+      const supported = !!(window.WebGLRenderingContext && canvas.getContext("webgl2"));
       setIsWebglSupported(supported);
     } catch {
       setIsWebglSupported(false);

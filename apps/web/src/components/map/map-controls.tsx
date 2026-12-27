@@ -11,7 +11,7 @@ interface MapControlsProps {
 
 export function MapControls({ onZoomIn, onZoomOut, onResetBounds }: MapControlsProps) {
   return (
-    <div className="absolute right-4 bottom-6 z-10 flex flex-col gap-1.5 shadow-md">
+    <div className="absolute right-4 bottom-20 z-10 flex flex-col gap-1.5 shadow-md md:bottom-8">
       <button
         type="button"
         onClick={onZoomIn}

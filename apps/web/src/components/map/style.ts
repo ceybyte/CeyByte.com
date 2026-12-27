@@ -96,11 +96,7 @@ export const CBPOS_LIGHT_FLAVOR: Flavor = {
   ocean_label: "#475569",
 };
 
-export const DEFAULT_PMTILES_URL =
-  process.env.NEXT_PUBLIC_TILES_URL ||
-  (typeof window !== "undefined" && window.location.hostname === "localhost"
-    ? "https://ceybyte.com/api/tiles/sri-lanka.pmtiles"
-    : "/api/tiles/sri-lanka.pmtiles");
+export const DEFAULT_PMTILES_URL = process.env.NEXT_PUBLIC_TILES_URL || "";
 
 /**
  * Builds a MapLibre StyleSpecification tailored with our tokens and English Latin-script labels.
@@ -111,6 +107,53 @@ export function buildBasemapStyle(
 ): StyleSpecification {
   const flavor = theme === "light" ? CBPOS_LIGHT_FLAVOR : CBPOS_DARK_FLAVOR;
   const origin = typeof window !== "undefined" ? window.location.origin : "";
+  // A dated Protomaps archive can expire. Keep the default coverage map self-contained.
+  if (!tileUrl) {
+    const dark = theme === "dark";
+    const land = dark ? "#304854" : "#f7faf3";
+    return {
+      version: 8,
+      glyphs: `${origin}/fonts/{fontstack}/{range}.pbf`,
+      sources: {
+        districts: {
+          type: "geojson",
+          data: origin + "/data/lk-boundaries.geojson",
+          attribution: '<a href="https://www.naturalearthdata.com/">Natural Earth</a>',
+        },
+        places: {
+          type: "geojson",
+          data: origin + "/data/lk-places.geojson",
+          attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
+        },
+      },
+      layers: [
+        { id: "ocean", type: "background", paint: { "background-color": dark ? "#102232" : "#c7e5f5" } },
+        { id: "land", type: "fill", source: "districts", paint: { "fill-color": land } },
+        {
+          id: "boundaries",
+          type: "line",
+          source: "districts",
+          paint: { "line-color": dark ? "#58717a" : "#aabeb5", "line-width": 1 },
+        },
+        {
+          id: "places",
+          type: "symbol",
+          source: "places",
+          layout: {
+            "text-field": ["get", "name"],
+            "text-font": ["Noto Sans Regular"],
+            "text-size": 12,
+            "text-padding": 10,
+          },
+          paint: {
+            "text-color": dark ? "#eff6ff" : "#344853",
+            "text-halo-color": land,
+            "text-halo-width": 1.5,
+          },
+        },
+      ],
+    };
+  }
   const fullTileUrl = tileUrl.startsWith("http")
     ? tileUrl
     : `${origin}${tileUrl.startsWith("/") ? "" : "/"}${tileUrl}`;

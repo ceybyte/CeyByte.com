@@ -23,9 +23,6 @@ const SRI_LANKA_MAX_BOUNDS: LngLatBoundsLike = [
   [82.1, 10.1], // northeast [lng, lat]
 ];
 
-const SRI_LANKA_CENTER: [number, number] = [80.7, 7.87];
-const DEFAULT_ZOOM = 7.3;
-
 // Configure MapLibre Web Worker to use local root JS bundle (avoids [locale]/map/ relative MIME mismatch)
 let workerConfigured = false;
 function configureMapLibreWorker() {
@@ -306,15 +303,13 @@ export function MerchantMap({
     const map = new maplibregl.Map({
       container: containerRef.current,
       style,
-      center: SRI_LANKA_CENTER,
-      zoom: DEFAULT_ZOOM,
-      minZoom: 6.5,
+      bounds: SRI_LANKA_MAX_BOUNDS,
+      fitBoundsOptions: { padding: 24 },
+      minZoom: 4,
       maxZoom: 16,
-      maxBounds: SRI_LANKA_MAX_BOUNDS,
-      attributionControl: {
-        compact: false,
-        customAttribution: "© OpenStreetMap contributors · Protomaps",
-      },
+      renderWorldCopies: false,
+      attributionControl: { compact: true },
+
       dragRotate: false,
       touchPitch: false,
       pitchWithRotate: false,
@@ -496,11 +491,7 @@ export function MerchantMap({
   const handleResetBounds = () => {
     const map = mapRef.current;
     if (!map) return;
-    if (prefersReducedMotion()) {
-      map.jumpTo({ center: SRI_LANKA_CENTER, zoom: DEFAULT_ZOOM });
-    } else {
-      map.flyTo({ center: SRI_LANKA_CENTER, zoom: DEFAULT_ZOOM, duration: 600 });
-    }
+    map.fitBounds(SRI_LANKA_MAX_BOUNDS, { padding: 24, duration: prefersReducedMotion() ? 0 : 500 });
   };
 
   return (
