@@ -661,7 +661,8 @@
 }
 
 @media (max-width: 48rem) {
-  :where(form, [role="dialog"]) :is(input:not([type="checkbox"],[type="radio"],[type="hidden"]), select, textarea, [role="combobox"]) {
+  :where(form, [role="dialog"])
+    :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea, [role="combobox"]) {
     min-width: 0;
     max-width: 100%;
     min-height: 44px;

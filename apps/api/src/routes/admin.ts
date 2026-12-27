@@ -36,7 +36,7 @@ export const adminRoutes = new Hono<AppEnv>()
     const db = c.get("db");
     // Midnight in Sri Lanka (UTC+05:30).
     const offset = 330 * 60_000;
-    const midnight = new Date(Math.floor((Date.now()+offset)/86_400_000)*86_400_000-offset);
+    const midnight = new Date(Math.floor((Date.now() + offset) / 86_400_000) * 86_400_000 - offset);
     const [shops, slips, tickets, covered, todayLogs] = await db.batch([
       db.select({ n: count() }).from(merchants).where(isNull(merchants.deletedAt)),
       db.select({ n: count() }).from(donations).where(eq(donations.status, "pending_review")),
@@ -53,7 +53,9 @@ export const adminRoutes = new Hono<AppEnv>()
       db
         .select({ n: count() })
         .from(merchantLogs)
-        .where(and(eq(merchantLogs.event, "installer_download_started"),gte(merchantLogs.createdAt,midnight))),
+        .where(
+          and(eq(merchantLogs.event, "installer_download_started"), gte(merchantLogs.createdAt, midnight)),
+        ),
     ]);
 
     const distinctDistricts = new Set(covered.map((r) => r.district)).size;
@@ -401,14 +403,16 @@ export const adminRoutes = new Hono<AppEnv>()
 
     await db.update(releases).set(updates).where(eq(releases.id, id));
     const updated = await db.select().from(releases).where(eq(releases.id, id)).get();
-    if(updated?.channel==="stable"){
-      if(body.isYanked !== undefined){
-        await c.env.DB.prepare(`UPDATE releases SET is_latest=1 WHERE id=(
+    if (updated?.channel === "stable") {
+      if (body.isYanked !== undefined) {
+        await c.env.DB.prepare(
+          `UPDATE releases SET is_latest=1 WHERE id=(
           SELECT id FROM releases WHERE channel='stable' AND is_yanked=0
-          ORDER BY is_latest DESC, published_at DESC LIMIT 1)`).run();
+          ORDER BY is_latest DESC, published_at DESC LIMIT 1)`,
+        ).run();
       }
       await c.env.CACHE_KV.delete("release:latest");
-      c.executionCtx.waitUntil(triggerRebuild(c.env,"admin_release_update"));
+      c.executionCtx.waitUntil(triggerRebuild(c.env, "admin_release_update"));
     }
 
     const user = c.get("session")?.user;

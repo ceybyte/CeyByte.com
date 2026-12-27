@@ -213,9 +213,12 @@ export async function fetchAuditLog(): Promise<{ items: AdminAuditEntry[] }> {
   return request<{ items: AdminAuditEntry[] }>("/api/admin/audit");
 }
 
-export async function triggerRebuild(reason="admin_manual") {
-  const result = await request<{triggered:boolean;message:string}>("/api/admin/rebuild",{method:"POST",body:JSON.stringify({reason})});
-  if(!result.triggered) throw new Error(result.message || "Website rebuild unavailable");
+export async function triggerRebuild(reason = "admin_manual") {
+  const result = await request<{ triggered: boolean; message: string }>("/api/admin/rebuild", {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
+  if (!result.triggered) throw new Error(result.message || "Website rebuild unavailable");
   return result;
 }
 

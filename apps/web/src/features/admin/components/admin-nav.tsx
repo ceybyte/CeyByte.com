@@ -50,7 +50,10 @@ export function AdminNav({ counts }: AdminNavProps) {
     <aside className="border-hairline bg-surface w-full overflow-x-auto md:w-56 md:shrink-0 md:border-r">
       <nav className="flex gap-1 p-2 md:flex-col md:p-3">
         {NAV_ITEMS.map((item) => {
-          const isActive = item.href === "/admin" ? pathname.replace(/\/$/, "") === "/admin" : pathname.startsWith(item.href);
+          const isActive =
+            item.href === "/admin"
+              ? pathname.replace(/\/$/, "") === "/admin"
+              : pathname.startsWith(item.href);
           const Icon = item.icon;
 
           return (
