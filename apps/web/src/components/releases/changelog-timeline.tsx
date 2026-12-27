@@ -1,5 +1,6 @@
 "use client";
 
+import { MarkdownRenderer } from "@/features/docs/components/markdown-renderer";
 import React, { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { AlertCircle, RefreshCw } from "lucide-react";
@@ -8,7 +9,7 @@ export interface ReleaseTimelineItem {
   id: string;
   version: string;
   release_date: string;
-  changelog?: string;
+  notesHtml: string;
   is_latest?: boolean | number;
   is_yanked?: boolean | number;
 }
@@ -68,29 +69,17 @@ export function ChangelogTimeline({
         <h2 className="text-display text-text text-xl font-bold sm:text-2xl">{t("changelog")}</h2>
       </div>
 
-      {/* Vertical Hairline Timeline */}
-      <div className="border-hairline relative ml-3 space-y-8 border-l pl-6 sm:ml-4 sm:pl-8">
+      <div className="space-y-14">
         {releases.map((rel) => {
           const isLatest = Boolean(rel.is_latest);
           const isYanked = Boolean(rel.is_yanked);
 
           return (
             <div key={rel.id || rel.version} className="group relative">
-              {/* Timeline Node Dot */}
-              <div
-                className={`bg-canvas absolute top-1.5 -left-[31px] size-3.5 rounded-full border-2 transition-colors sm:-left-[39px] ${
-                  isYanked
-                    ? "border-error bg-error/20"
-                    : isLatest
-                      ? "border-azure bg-azure"
-                      : "border-hairline bg-surface-elevated"
-                }`}
-              />
-
               {/* Version & Date Header */}
               <div className="flex flex-wrap items-center gap-2.5">
                 <span
-                  className={`font-mono text-base font-bold sm:text-lg ${
+                  className={`text-2xl font-bold sm:text-3xl ${
                     isYanked ? "text-text-muted line-through" : "text-text"
                   }`}
                 >
@@ -98,9 +87,7 @@ export function ChangelogTimeline({
                 </span>
 
                 {isLatest && !isYanked && (
-                  <span className="bg-azure/10 text-azure-text border-azure/30 rounded border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider uppercase">
-                    {t("latest")}
-                  </span>
+                  <span className="text-azure-text text-sm font-semibold">{t("latest")}</span>
                 )}
 
                 {isYanked && (
@@ -109,7 +96,7 @@ export function ChangelogTimeline({
                   </span>
                 )}
 
-                <span className="text-text-muted text-xs">{rel.release_date}</span>
+                <span className="text-muted text-sm">{rel.release_date}</span>
               </div>
 
               {/* Yanked Warning Banner */}
@@ -120,12 +107,9 @@ export function ChangelogTimeline({
                 </div>
               )}
 
-              {/* Changelog Notes */}
-              {rel.changelog && (
-                <div className="border-hairline bg-surface text-text-muted mt-3 rounded-lg border p-4 text-xs leading-relaxed sm:text-sm">
-                  <div className="prose prose-invert text-text-muted max-w-none text-xs whitespace-pre-line sm:text-sm">
-                    {rel.changelog}
-                  </div>
+              {rel.notesHtml && (
+                <div className="mt-6 min-w-0 overflow-x-auto break-words [&_h3]:mt-9 [&_h3]:text-xl [&_li]:my-2 [&_li]:text-base [&_p]:text-base">
+                  <MarkdownRenderer html={rel.notesHtml} />
                 </div>
               )}
             </div>

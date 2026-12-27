@@ -1,3 +1,4 @@
+import { processMarkdown } from "@cbpos/shared/markdown";
 import releases from "../../../../.content/releases.json";
 import { release } from "@/lib/constants";
 import type { Metadata } from "next";
@@ -37,6 +38,16 @@ export default async function ReleasesPage({ params }: Props) {
   setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: "releases" });
+  const timeline = await Promise.all(
+    releases.map(async ({ id, version, release_date, is_latest, is_yanked, changelog }) => ({
+      id,
+      version,
+      release_date,
+      is_latest,
+      is_yanked,
+      notesHtml: (await processMarkdown(changelog ?? "", { locale, highlight: false })).html,
+    })),
+  );
   const latestRelease = release;
   const latestCardData: ReleaseCardData = { ...release, download_url: "/api/download/latest" };
   return (
@@ -63,7 +74,7 @@ export default async function ReleasesPage({ params }: Props) {
         <VerifyExpander version={latestRelease.version} />
 
         {/* Full Version Changelog Timeline */}
-        <ChangelogTimeline releases={releases} staticLatestVersion={latestRelease.version} />
+        <ChangelogTimeline releases={timeline} staticLatestVersion={latestRelease.version} />
       </div>
     </div>
   );
