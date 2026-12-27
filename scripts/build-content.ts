@@ -144,6 +144,25 @@ async function run() {
     }
   }
 
+  // Versioned product guides supplement the CMS. Prefer an existing localized post.
+  for (const slug of ["recover-an-unfinished-bill", "daily-price-board", "expiry-order-at-checkout"]) {
+    if (blogPool.some((post) => post.locale === "en" && post.slug === slug)) continue;
+    const article = readFileSync(resolve(ROOT_DIR, "content/blog", slug + ".md"), "utf8");
+    const [heading, ...paragraphs] = article.trim().split("\n\n");
+    blogPool.push({
+      id: "guide-" + slug,
+      translation_key: slug,
+      locale: "en",
+      slug,
+      title: heading!.replace(/^# /, ""),
+      excerpt: paragraphs[0],
+      body_md: paragraphs.join("\n\n"),
+      tags: ["releases"],
+      status: "published",
+      published_at: Date.UTC(2026, 11, 27),
+    });
+  }
+
   // Filter out any future scheduled posts if using fixtures in production
   const filteredBlog =
     target === "production"
