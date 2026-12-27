@@ -32,18 +32,18 @@ export function FeaturedPostCard({
   const timeLabel = readingTimeLabel || `${post.readingMinutes} min read`;
 
   return (
-    <article className="border-hairline grid gap-5 border-y py-8 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-12 md:py-12">
+    <article className="bg-surface grid gap-4 p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-10 lg:p-10">
       <div>
-        <p className="text-muted mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <span className="text-azure-text font-semibold">{featuredLabel}</span>
-          {dateFormatted && <span>{dateFormatted}</span>}
-          <span>{timeLabel}</span>
-        </p>
         <h2 className="text-foreground text-3xl leading-tight font-bold tracking-tight md:text-4xl">
           <Link href={postUrl} className="hover:text-azure-text">
             {post.title}
           </Link>
         </h2>
+        <p className="text-muted mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          <span className="text-azure-text font-semibold">{featuredLabel}</span>
+          {dateFormatted && <span>{dateFormatted}</span>}
+          <span>{timeLabel}</span>
+        </p>
         {post.author && <p className="text-muted mt-4 text-sm">{post.author.name}</p>}
       </div>
       <div className="self-center">

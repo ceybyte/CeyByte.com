@@ -50,7 +50,7 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
         {/* Header Strip */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl space-y-3">
-            <h1 className="text-foreground text-3xl font-extrabold tracking-tight md:text-5xl">
+            <h1 className="text-foreground text-3xl font-extrabold tracking-tight md:text-6xl lg:text-7xl">
               {t("title")}
             </h1>
             <p className="text-muted text-base leading-relaxed md:text-lg">{t("lead")}</p>
@@ -61,7 +61,7 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
               href={`/${locale}/blog/rss.xml`}
               target="_blank"
               rel="noopener noreferrer"
-              className="border-hairline bg-surface/80 text-text hover:bg-surface-elevated hover:text-azure-text hover:border-azure/30 inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-xs shadow-xs transition-all"
+              className="text-azure-text inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline"
             >
               <Rss className="text-azure-text h-4 w-4" />
               <span>{t("rss")}</span>

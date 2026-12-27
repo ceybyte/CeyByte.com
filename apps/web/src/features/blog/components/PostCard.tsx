@@ -1,3 +1,4 @@
+import Image from "next/image";
 import React from "react";
 import Link from "next/link";
 
@@ -26,19 +27,26 @@ export function PostCard({ post, locale, readingTimeLabel, isAlsoInEnglish = fal
   const timeLabel = readingTimeLabel || `${post.readingMinutes} min read`;
 
   return (
-    <article className="group border-hairline relative flex flex-col justify-between border-b py-5">
+    <article className="group relative flex flex-col justify-between py-4">
       <div className="space-y-3">
-        {/* Meta Strip */}
-        <div className="text-2xs text-muted flex items-center justify-between font-mono">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {post.tags[0] && <span className="text-azure-text font-semibold uppercase">{post.tags[0]}</span>}
-            {isAlsoInEnglish && (
-              <span className="border-azure/30 bg-azure/10 text-azure-text rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-semibold">
-                EN
-              </span>
-            )}
+        {post.coverImageKey?.startsWith("/pos/") && (
+          <div className="bg-surface relative aspect-[16/10] overflow-hidden">
+            <Image
+              src={post.coverImageKey}
+              alt={post.coverAlt ?? ""}
+              fill
+              unoptimized
+              className="object-contain"
+            />
           </div>
-          <span className="text-muted uppercase">{timeLabel}</span>
+        )}
+        {/* Meta Strip */}
+        <div className="text-muted flex items-center justify-between text-sm">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {post.tags[0] && <span className="text-azure-text font-semibold capitalize">{post.tags[0]}</span>}
+            {isAlsoInEnglish && <span className="text-azure-text text-sm font-semibold">EN</span>}
+          </div>
+          <span className="text-muted">{timeLabel}</span>
         </div>
 
         {/* Title */}
@@ -49,7 +57,7 @@ export function PostCard({ post, locale, readingTimeLabel, isAlsoInEnglish = fal
         </h3>
 
         {/* Excerpt */}
-        <p className="text-muted line-clamp-3 text-sm leading-relaxed">{post.excerpt}</p>
+        <p className="text-muted line-clamp-3 text-base leading-relaxed">{post.excerpt}</p>
       </div>
 
       <p className="text-muted mt-4 text-sm">{dateFormatted}</p>

@@ -102,12 +102,12 @@ export default async function BlogPostPage({
       {/* JSON-LD Structured Data */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <article className="mx-auto max-w-4xl px-4 py-12 md:py-16">
+      <article className="mx-auto max-w-3xl px-5 py-7 md:py-12">
         {/* Back Navigation */}
         <div className="mb-8">
           <Link
             href={`/${locale}/blog`}
-            className="group text-muted hover:text-azure-text inline-flex items-center gap-2 font-mono text-xs transition-colors"
+            className="group text-muted hover:text-azure-text inline-flex items-center gap-2 text-sm transition-colors"
           >
             <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
             <span>{t("backToBlog")}</span>
@@ -118,17 +118,14 @@ export default async function BlogPostPage({
         {post.isFallback && <AlsoInEnglishBanner title={t("alsoInEnglish")} lead={t("alsoInEnglishLead")} />}
 
         {/* Article Header */}
-        <header className="border-hairline space-y-6 border-b pb-10">
+        <header className="space-y-4">
           {/* Metadata Strip */}
-          <div className="text-muted flex flex-wrap items-center gap-3 font-mono text-xs">
+          <div className="text-muted flex flex-wrap items-center gap-3 text-sm">
             {post.tags.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <Tag className="text-azure-text h-3.5 w-3.5" />
                 {post.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="border-hairline bg-surface-elevated text-2xs text-azure-text rounded-full border px-2 py-0.5 font-mono font-semibold uppercase"
-                  >
+                  <span key={tag} className="text-azure-text font-semibold capitalize">
                     {tag}
                   </span>
                 ))}
@@ -166,7 +163,7 @@ export default async function BlogPostPage({
         </header>
 
         {/* Article Body */}
-        <div className="py-12">
+        <div className="pt-6 pb-10">
           <div className="prose-ceybyte max-w-none" dangerouslySetInnerHTML={{ __html: post.html }} />
         </div>
 

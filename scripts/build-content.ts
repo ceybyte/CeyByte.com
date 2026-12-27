@@ -172,6 +172,7 @@ async function run() {
       slug,
       title: heading!.replace(/^# /, ""),
       excerpt: paragraphs[0],
+      cover_image_key: article.match(/!\[[^\]]*\]\((\/pos\/[a-z0-9_-]+\.png)\)/i)?.[1],
       body_md: paragraphs.slice(1).join("\n\n"),
       author: "author" in articleInfo ? articleInfo.author : undefined,
       tags,
