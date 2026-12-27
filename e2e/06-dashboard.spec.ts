@@ -14,6 +14,8 @@ test.describe.serial("Merchant Dashboard & Ownership Lifecycle (F-09 / AC-09.1 &
   let context: BrowserContext;
   let page: Page;
 
+  const visibilityStatus = () => page.getByRole("main").locator('span[aria-live="polite"]');
+
   test.beforeAll(async ({ browser }) => {
     context = await browser.newContext();
     page = await context.newPage();
@@ -114,7 +116,7 @@ test.describe.serial("Merchant Dashboard & Ownership Lifecycle (F-09 / AC-09.1 &
 
     // Shop name and live status pill must be visible
     await expect(page.getByRole("heading", { name: shopName })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText("Shown on the map")).toBeVisible();
+    await expect(visibilityStatus()).toHaveText("Shown on the map");
     await expect(page.getByText("Peradeniya, Kandy")).toBeVisible();
   });
 
@@ -128,7 +130,7 @@ test.describe.serial("Merchant Dashboard & Ownership Lifecycle (F-09 / AC-09.1 &
 
     // Click toggle to turn off visibility
     await hideBtn.click();
-    await expect(page.getByText("Not shown on the map")).toBeVisible({ timeout: 10_000 });
+    await expect(visibilityStatus()).toHaveText("Not shown on the map", { timeout: 10_000 });
 
     // Find the restore visibility button ("Show on map")
     const showBtn = page.getByRole("button", { name: /Show on map/i });
@@ -136,7 +138,7 @@ test.describe.serial("Merchant Dashboard & Ownership Lifecycle (F-09 / AC-09.1 &
 
     // Click toggle to restore visibility
     await showBtn.click();
-    await expect(page.getByText("Shown on the map")).toBeVisible({ timeout: 10_000 });
+    await expect(visibilityStatus()).toHaveText("Shown on the map", { timeout: 10_000 });
   });
 
   test("Step 5: Access isolation prevents foreign user from viewing or editing listing (AC-09.2)", async ({
@@ -176,7 +178,7 @@ test.describe.serial("Merchant Dashboard & Ownership Lifecycle (F-09 / AC-09.1 &
     await modalDeleteBtn.click();
 
     // Verify redirected away from dashboard to home page
-    await page.waitForURL(/\/(en)?$/, { timeout: 15_000 });
+    await page.waitForURL(/\/(en\/?)?$/, { timeout: 15_000 });
 
     // Attempting to visit /en/dashboard now redirects to login
     await page.goto("/en/dashboard");

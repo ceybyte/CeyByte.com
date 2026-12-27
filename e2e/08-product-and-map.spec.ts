@@ -49,3 +49,49 @@ test("a failed directory request can retry and retain a shop deep link without W
   await page.locator('input[name="search"]:visible').first().fill("");
   await expect(page.getByText("Second shop", { exact: true })).toBeVisible();
 });
+
+test("a merchant can move the shop pin and enter exact coordinates", async ({ page }) => {
+  await page.route("**/api/auth/get-session", (route) =>
+    route.fulfill({
+      json: {
+        session: { id: "demo", userId: "demo", expiresAt: "2030-01-01" },
+        user: { id: "demo", name: "Demo", email: "demo@example.com" },
+      },
+    }),
+  );
+  await page.route("**/api/me/listing", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          listing: {
+            shopName: "Sample shop",
+            city: "Kandy",
+            district: "kandy",
+            lat: 7.3,
+            lng: 80.6,
+            phone: "",
+            category: "grocery",
+            locationSource: "pin",
+            isPublicOnMap: true,
+            status: "listed",
+          },
+          latestRelease: { version: "1.5.0" },
+        },
+      },
+    }),
+  );
+  await page.goto("/en/dashboard/listing/");
+  const latitude = page.getByLabel("Latitude", { exact: true });
+  await expect(latitude).toHaveValue("7.3");
+  const marker = page.locator(".maplibregl-marker");
+  if (await page.evaluate(() => Boolean(document.createElement("canvas").getContext("webgl2")))) {
+    await marker.scrollIntoViewIfNeeded();
+    await expect(marker).toBeVisible();
+    await page.locator(".maplibregl-canvas").click({ position: { x: 55, y: 65 } });
+    await expect(latitude).not.toHaveValue("7.3");
+  }
+  await latitude.fill("7.29123");
+  await latitude.blur();
+  await expect(latitude).toHaveValue("7.29123");
+});
