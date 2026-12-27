@@ -88,7 +88,16 @@ export const releasesRoutes = new Hono<AppEnv>()
     const release = await c.env.DB.prepare(
       "SELECT id, exe_url AS download_url FROM releases WHERE channel='stable' AND is_latest=1 AND is_yanked=0 LIMIT 1",
     ).first<{ id: string; download_url: string }>();
-    if (!release?.download_url) return c.json({ ok: false, error: { code: "RELEASE_UNAVAILABLE" } }, 503);
+    if (!release?.download_url) {
+      // Match the metadata endpoint for an unseeded development or preview database.
+      if (!release && c.env.ENVIRONMENT !== "production") {
+        const previous = await c.env.DB.prepare(
+          "SELECT id FROM releases WHERE channel='stable' LIMIT 1",
+        ).first();
+        if (!previous) return c.redirect(FALLBACK_RELEASE.download_url, 302);
+      }
+      return c.json({ ok: false, error: { code: "RELEASE_UNAVAILABLE" } }, 503);
+    }
     const downloadUrl = release.download_url;
     const releaseId = release.id;
 
