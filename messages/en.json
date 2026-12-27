@@ -62,7 +62,7 @@
     "build": "build {sha}"
   },
   "consent": {
-    "body": "This site uses PostHog to understand how people use CB\u00a0POS. No personal details leave your browser.",
+    "body": "Allow PostHog analytics to help us understand how people use this site?",
     "accept": "Accept",
     "decline": "Decline",
     "learnMore": "Cookie policy"
@@ -70,18 +70,29 @@
   "home": {
     "hero": {
       "badge": "CEYBYTE OPEN PLATFORM \u00b7 100% FREE FOR SRI LANKA",
-      "title": "The Free POS for Sri Lankan Shops.",
-      "lead": "No subscriptions. No internet needed. Ready for your counter. CB\u00a0POS is free, resilient point-of-sale software engineered by Ceylon Byte for retail counters across Sri Lanka.",
-      "cta": "Download CB\u00a0POS for free",
+      "title": "Offline POS for Sri Lanka",
+      "lead": "CB POS is free Windows software for billing, stock checks and receipts. You can keep selling without an internet connection.",
+      "cta": "Download CB POS",
       "ctaMeta": "Windows 10 or later · v{version} · {sizeMb} MB",
-      "secondary": "Explore Features",
+      "secondary": "See all features",
       "assurance": {
         "1": "100% Free forever (No monthly fee)",
         "2": "Bills without the internet",
         "3": "Your sales stay on your computer"
       },
       "mockupAlt": "The CB\u00a0POS sales screen with 1.250 kg of Samba rice in the cart and the bill total in rupees",
-      "mockupLabel": "real CB\u00a0POS capture"
+      "mockupLabel": "real CB\u00a0POS capture",
+      "checkout": "Checkout",
+      "prices": "Daily prices",
+      "expiry": "Expiry dates",
+      "claims": "Warranty claims",
+      "priceBody": "Change today’s prices and print new shelf labels from the same screen.",
+      "expiryBody": "Check which batches expire first before you reorder stock.",
+      "claimBody": "Follow a repair from the first customer report through to collection.",
+      "shops": "Find shops using CB POS",
+      "enlarge": "Open full screenshot",
+      "recovery": "Pick up the bill after a power cut",
+      "recoveryBody": "With autosave on, CB POS remembers the items in an unfinished sale. When you reopen the app, check the total and press Enter to carry on."
     },
     "stats": {
       "tagArchitecture": "OFFLINE SQLITE",
@@ -188,10 +199,10 @@
       "cta": "Read the full setup guide"
     },
     "faq": {
-      "title": "Questions shop owners ask before installing.",
+      "title": "Before you install",
       "1": {
-        "q": "Is CB POS really free? What's the catch?",
-        "a": "There's no catch to find. CB POS has no subscription, no trial that runs out, no locked features and no ads. Ceylon Byte keeps building it with help from shops and people who choose to donate."
+        "q": "How much does CB POS cost?",
+        "a": "CB POS is free to download and use. There are no monthly fees, ads or paid features. Donations are optional."
       },
       "2": {
         "q": "What happens to my sales if the internet goes down?",
@@ -202,8 +213,8 @@
         "a": "No, and we won't suggest it is. CB POS works out 18% VAT and 2.5% SSCL from your MRP using the rates you set, but the Inland Revenue Department hasn't certified or endorsed it. Your tax filings are your responsibility, so it's worth checking your settings with your accountant once. Read the tax disclaimer."
       },
       "4": {
-        "q": "Windows warned me about the installer. Is it a virus?",
-        "a": "No. Windows shows that warning for new programs that aren't code-signed, and CB POS isn't signed yet. To check your CBPOSSetup file is genuine, compare its SHA-256 with the one on the download page, then click More info and Run anyway. A code-signing certificate is the first thing donations will pay for."
+        "q": "Why did Windows flag the installer?",
+        "a": "Windows may warn you about an unsigned installer. Check the file’s SHA-256 against the value on the releases page. If the values differ or you’re unsure where the file came from, stop and download it again from CeyByte."
       },
       "5": {
         "q": "Will it work with my printer, scanner and scale?",

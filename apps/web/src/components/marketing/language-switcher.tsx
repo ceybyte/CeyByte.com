@@ -34,14 +34,9 @@ export function LanguageSwitcher({ className, ariaLabel }: { className?: string;
   }
 
   return (
-    <nav aria-label={ariaLabel ?? t("langSwitcher")} className={cn("flex items-center gap-0", className)}>
-      {(Object.keys(LANGUAGES) as Locale[]).map((lang, i) => (
+    <nav aria-label={ariaLabel ?? t("langSwitcher")} className={cn("flex items-center gap-1", className)}>
+      {(Object.keys(LANGUAGES) as Locale[]).map((lang) => (
         <span key={lang} className="flex items-center">
-          {i > 0 && (
-            <span className="text-hairline mx-1 select-none" aria-hidden>
-              ·
-            </span>
-          )}
           <button
             type="button"
             onClick={() => switchLocale(lang)}
@@ -49,7 +44,7 @@ export function LanguageSwitcher({ className, ariaLabel }: { className?: string;
             aria-label={`${LANGUAGES[lang].short} (${LANGUAGES[lang].full})`}
             title={LANGUAGES[lang].full}
             className={cn(
-              "font-mono text-xs leading-none transition-colors duration-[--dur-hover]",
+              "min-h-11 text-sm leading-none transition-colors duration-[--dur-hover]",
               "rounded-[--radius-sm] px-0.5 focus-visible:outline-2 focus-visible:outline-offset-2",
               lang === locale ? "text-text font-semibold" : "text-muted hover:text-text",
             )}
