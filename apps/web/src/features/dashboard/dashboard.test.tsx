@@ -107,18 +107,18 @@ describe("S13 Merchant Dashboard Overview (F-09)", () => {
     expect(html).not.toContain("Hide from map");
   });
 
-  test("renders DashboardNav with Style 2 Merchant Portal micro-card and without LogoSlash", () => {
+  test("renders DashboardNav with shop identity and sign out on mobile", () => {
     const unlinkedHtml = renderToString(<DashboardNav locale="en" />);
     expect(unlinkedHtml).not.toContain("logo-slash");
     expect(unlinkedHtml).toContain("Merchant Portal");
     expect(unlinkedHtml).toContain("Ceylon Byte");
-    expect(unlinkedHtml).toContain("Active");
+    expect(unlinkedHtml).not.toContain("animate-pulse");
 
     const linkedHtml = renderToString(<DashboardNav locale="en" listing={mockListing} />);
     expect(linkedHtml).not.toContain("logo-slash");
     expect(linkedHtml).toContain("Merchant Portal");
     expect(linkedHtml).toContain("Perera Stores");
     expect(linkedHtml).not.toContain("Ceylon Byte");
-    expect(linkedHtml).toContain("Linked");
+    expect(linkedHtml.match(/Sign out/g)).toHaveLength(2);
   });
 });

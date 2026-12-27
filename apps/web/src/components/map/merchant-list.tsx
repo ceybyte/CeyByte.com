@@ -8,7 +8,7 @@ import type { GeoFeature } from "./map-types";
 interface MerchantListProps {
   features: GeoFeature[];
   selectedShopId: string | null;
-  onSelectShop: (shopId: string, coords: { lat: number; lng: number }) => void;
+  onSelectShop?: (shopId: string, coords: { lat: number; lng: number }) => void;
   isLoading: boolean;
   onClearFilters?: () => void;
 }
@@ -80,22 +80,26 @@ export function MerchantList({
         return (
           <div
             key={p.id}
-            role="button"
-            tabIndex={0}
-            onClick={() => onSelectShop(p.id, { lat, lng })}
+            role={onSelectShop ? "button" : undefined}
+            tabIndex={onSelectShop ? 0 : undefined}
+            onClick={() => onSelectShop?.(p.id, { lat, lng })}
             onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
+              if (onSelectShop && (e.key === "Enter" || e.key === " ")) {
                 e.preventDefault();
-                onSelectShop(p.id, { lat, lng });
+                onSelectShop?.(p.id, { lat, lng });
               }
             }}
-            aria-pressed={isSelected}
-            className={`focus-visible:bg-surface-elevated cursor-pointer p-3.5 text-left transition-colors focus-visible:outline-none ${
-              isSelected ? "bg-azure/10 border-l-azure border-l-2" : "hover:bg-surface-elevated/60"
+            aria-pressed={onSelectShop ? isSelected : undefined}
+            className={`focus-visible:bg-surface-elevated p-3.5 text-left transition-colors focus-visible:outline-none ${
+              !onSelectShop
+                ? ""
+                : isSelected
+                  ? "bg-azure/10 cursor-pointer"
+                  : "hover:bg-surface-elevated/60 cursor-pointer"
             }`}
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="text-text text-xs leading-snug font-semibold break-words">{p.shopName}</div>
+              <div className="text-text text-base leading-snug font-semibold break-words">{p.shopName}</div>
               {p.isSupporter && (
                 <span
                   title={t("popup.supporter")}
@@ -107,11 +111,11 @@ export function MerchantList({
               )}
             </div>
 
-            <div className="text-text-muted mt-1 text-[11px]">
-              {localizedCat} &middot; {p.city}
+            <div className="text-text-muted mt-1 text-sm">
+              {localizedCat} / {p.city}
             </div>
 
-            <div className="text-text-muted/80 mt-1 font-mono text-[10px]">{sinceText}</div>
+            <div className="text-text-muted/80 mt-1 text-sm">{sinceText}</div>
           </div>
         );
       })}

@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GeoFeature, GeoFeatureCollection, MapFilterState } from "./map-types";
 
-let memoryCache: GeoFeatureCollection | null = null;
-
 export interface UseMerchantGeoResult {
   data: GeoFeatureCollection | null;
   rawFeatures: GeoFeature[];
@@ -20,8 +18,8 @@ export interface UseMerchantGeoResult {
 }
 
 export function useMerchantGeo(filters: MapFilterState): UseMerchantGeoResult {
-  const [data, setData] = useState<GeoFeatureCollection | null>(memoryCache);
-  const [isLoading, setIsLoading] = useState<boolean>(!memoryCache);
+  const [data, setData] = useState<GeoFeatureCollection | null>(null);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isError, setIsError] = useState<boolean>(false);
 
   const fetchGeo = useCallback(async () => {
@@ -38,21 +36,10 @@ export function useMerchantGeo(filters: MapFilterState): UseMerchantGeoResult {
       }
 
       const collection = (await res.json()) as GeoFeatureCollection;
-      memoryCache = collection;
+      if (!Array.isArray(collection.features)) throw new Error("Invalid map data");
       setData(collection);
     } catch {
-      // Graceful fallback to static seed dataset if API worker is offline or in static export
-      try {
-        const fallbackRes = await fetch("/data/merchants-geo.json");
-        if (fallbackRes.ok) {
-          const fallbackData = (await fallbackRes.json()) as GeoFeatureCollection;
-          memoryCache = fallbackData;
-          setData(fallbackData);
-          return;
-        }
-      } catch {
-        // Fallback also failed
-      }
+      setData(null);
       setIsError(true);
     } finally {
       setIsLoading(false);
@@ -60,9 +47,7 @@ export function useMerchantGeo(filters: MapFilterState): UseMerchantGeoResult {
   }, []);
 
   useEffect(() => {
-    if (!memoryCache) {
-      void fetchGeo();
-    }
+    void fetchGeo();
   }, [fetchGeo]);
 
   const rawFeatures = useMemo(() => data?.features ?? [], [data]);

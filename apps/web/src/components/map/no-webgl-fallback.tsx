@@ -63,7 +63,7 @@ export function NoWebglFallback({
           <MerchantList
             features={features}
             selectedShopId={null}
-            onSelectShop={() => {}}
+
             isLoading={isLoading}
             onClearFilters={onResetFilters}
           />

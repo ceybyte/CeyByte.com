@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { ChevronUp, ChevronDown, SlidersHorizontal, Plus, Search, X } from "lucide-react";
-import { Figure } from "@/components/brand/figure";
+
 import { useGate } from "@/components/gate/gate-context";
 import { useMerchantGeo } from "./use-merchant-geo";
 import { FilterBar } from "./filter-bar";
@@ -39,6 +39,11 @@ export function MapShell() {
   const [isWebglSupported, setIsWebglSupported] = useState<boolean>(true);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState<boolean>(false);
   const [isFiltersExpanded, setIsFiltersExpanded] = useState<boolean>(false);
+
+  useEffect(() => {
+    const search = new URLSearchParams(window.location.search).get("q")?.trim();
+    if (search) setFilters((previous) => ({ ...previous, search }));
+  }, []);
 
   // WebGL context check
   useEffect(() => {
@@ -118,22 +123,24 @@ export function MapShell() {
     return count;
   }, [filters]);
 
+  if (isError)
+    return (
+      <section className="mx-auto max-w-4xl px-5 py-16">
+        <h1 className="text-3xl font-semibold">{t("title")}</h1>
+        <button className="bg-primary text-primary-foreground mt-6 min-h-11 px-5" onClick={reload}>
+          {t("retry")}
+        </button>
+      </section>
+    );
   // Non-WebGL Fallback view
   if (!isWebglSupported) {
     return (
       <div className="bg-canvas flex min-h-[calc(100vh-var(--header-h,64px))] w-full flex-col">
         {/* Full-width Hero Header matching Releases, Donate, and Feedback */}
         <section className="border-hairline bg-surface/30 relative overflow-hidden border-b py-10 sm:py-14">
-          <div className="pointer-events-none absolute -top-12 -right-12 w-80 opacity-15 sm:w-96">
-            <Figure name="terrain" intensity={0.4} />
-          </div>
-
           <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
               <div className="max-w-3xl">
-                <span className="text-azure-text font-mono text-xs font-semibold tracking-wider uppercase">
-                  {t("coverage.title")}
-                </span>
                 <h1 className="text-display text-text mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
                   {t("title")}
                 </h1>
@@ -181,16 +188,9 @@ export function MapShell() {
 
       {/* Full-width Hero Header matching Releases, Donate, and Feedback */}
       <section className="border-hairline bg-surface/30 relative overflow-hidden border-b py-10 sm:py-14">
-        <div className="pointer-events-none absolute -top-12 -right-12 w-80 opacity-15 sm:w-96">
-          <Figure name="terrain" intensity={0.4} />
-        </div>
-
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
             <div className="max-w-3xl">
-              <span className="text-azure-text font-mono text-xs font-semibold tracking-wider uppercase">
-                {t("coverage.title")}
-              </span>
               <h1 className="text-display text-text mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
                 {t("title")}
               </h1>
@@ -314,15 +314,6 @@ export function MapShell() {
                 </button>
               )}
             </div>
-            {isError && (
-              <button
-                type="button"
-                onClick={reload}
-                className="text-azure cursor-pointer text-xs hover:underline"
-              >
-                {t("retry")}
-              </button>
-            )}
           </div>
 
           {/* Scrollable Merchant List - Gets Full Vertical Space */}
@@ -362,7 +353,7 @@ export function MapShell() {
 
           {/* Mobile Header Bar & Drawer Trigger (< md) */}
           <div className="absolute inset-x-3 top-3 z-10 flex items-center gap-2 md:hidden">
-            <div className="border-hairline bg-surface/90 flex-1 rounded-sm border px-3 py-2 shadow-md backdrop-blur-md">
+            <div className="border-hairline bg-surface min-w-0 flex-1 rounded-sm border px-3 py-2">
               <input
                 id="map-mobile-search"
                 name="search"
@@ -371,7 +362,7 @@ export function MapShell() {
                 onChange={(e) => setFilters({ ...filters, search: e.target.value })}
                 placeholder={t("search.placeholder")}
                 aria-label={t("search.placeholder")}
-                className="text-text placeholder:text-text-muted w-full bg-transparent text-xs focus:outline-none"
+                className="text-text placeholder:text-text-muted min-h-7 w-full bg-transparent text-base focus:outline-none"
               />
             </div>
 
@@ -380,13 +371,13 @@ export function MapShell() {
                 <button
                   type="button"
                   aria-label="Open shop filters and results list"
-                  className="border-hairline bg-surface text-text hover:bg-surface-elevated flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-sm border shadow-md"
+                  className="border-hairline bg-surface text-text hover:bg-surface-elevated flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border shadow-md"
                 >
                   <SlidersHorizontal className="text-azure h-4 w-4" />
                 </button>
               </DrawerTrigger>
 
-              <DrawerContent className="bg-surface border-hairline flex max-h-[85vh] flex-col border-t">
+              <DrawerContent className="bg-surface border-hairline flex h-[85dvh] max-h-[85dvh] flex-col border-t">
                 <div className="border-hairline flex items-center justify-between border-b p-4">
                   <div>
                     <DrawerTitle className="text-text text-sm font-semibold">{t("title")}</DrawerTitle>
@@ -403,16 +394,13 @@ export function MapShell() {
                   </button>
                 </div>
 
-                <div className="border-hairline overflow-x-auto border-b p-3">
-                  <DistrictGrid
-                    coveredDistricts={coveredDistricts}
-                    districtCounts={districtCounts}
-                    selectedDistrict={filters.district}
-                    onSelectDistrict={handleSelectDistrict}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                  <FilterBar
+                    filters={filters}
+                    onFilterChange={setFilters}
+                    onResetFilters={handleResetFilters}
                   />
-                </div>
 
-                <div className="flex-1 overflow-y-auto">
                   <MerchantList
                     features={filteredFeatures}
                     selectedShopId={selectedShopId}
@@ -430,7 +418,7 @@ export function MapShell() {
             <button
               type="button"
               onClick={() => setIsMobileDrawerOpen(true)}
-              className="border-hairline bg-surface/90 text-text hover:bg-surface flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-sm border font-mono text-xs shadow-lg backdrop-blur-md"
+              className="border-hairline bg-surface text-text hover:bg-surface-elevated flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-sm border text-base"
             >
               <ChevronUp className="text-azure h-4 w-4" />
               <span>{t("results.inView", { count: countDisplay })}</span>
