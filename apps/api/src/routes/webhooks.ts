@@ -39,7 +39,7 @@ export const webhooksRoutes = new Hono<AppEnv>()
     log.info("github_webhook_received", { event, action, version });
 
     if (action === "published" || action === "edited") {
-      c.executionCtx.waitUntil(syncReleases(c.env, "webhook"));
+      c.executionCtx.waitUntil(syncReleases(c.env, "webhook", version));
     } else if (action === "deleted" && version) {
       c.executionCtx.waitUntil(
         (async () => {

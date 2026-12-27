@@ -116,16 +116,15 @@ const app = new Hono<AppEnv>()
 app.onError(onError);
 app.notFound(onNotFound);
 
-export async function scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+export async function scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
   const db = makeDb(env.DB);
+  if (event.cron === "0 0 * * *") {
+    ctx.waitUntil(cleanupDonations(env, db));
+    return;
+  }
   ctx.waitUntil(
-    Promise.all([
-      syncReleases(env, "cron"),
-      rebuildIfDirty(env.CACHE_KV, db),
-      cleanupDonations(env, db),
-      checkScheduledPosts(env, db),
-    ]),
+    Promise.all([syncReleases(env, "cron"), rebuildIfDirty(env.CACHE_KV, db), checkScheduledPosts(env, db)]),
   );
 }
 
-export default app;
+export default { fetch: app.fetch, scheduled };

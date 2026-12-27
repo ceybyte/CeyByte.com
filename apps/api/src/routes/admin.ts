@@ -395,9 +395,19 @@ export const adminRoutes = new Hono<AppEnv>()
     const updates: Partial<typeof releases.$inferInsert> = { updatedAt: new Date() };
     if (body.isYanked !== undefined) updates.isYanked = body.isYanked;
     if (body.notesMd !== undefined) updates.notesMd = body.notesMd;
+    if (body.isYanked) updates.isLatest = false;
 
     await db.update(releases).set(updates).where(eq(releases.id, id));
     const updated = await db.select().from(releases).where(eq(releases.id, id)).get();
+    if(updated?.channel==="stable"){
+      if(body.isYanked !== undefined){
+        await c.env.DB.prepare(`UPDATE releases SET is_latest=1 WHERE id=(
+          SELECT id FROM releases WHERE channel='stable' AND is_yanked=0
+          ORDER BY is_latest DESC, published_at DESC LIMIT 1)`).run();
+      }
+      await c.env.CACHE_KV.delete("release:latest");
+      c.executionCtx.waitUntil(triggerRebuild(c.env,"admin_release_update"));
+    }
 
     const user = c.get("session")?.user;
     await auditInsert(db, {

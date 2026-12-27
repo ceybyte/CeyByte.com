@@ -1,3 +1,4 @@
+import { FALLBACK_RELEASE } from "../src/lib/fallback-release";
 import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
@@ -31,7 +32,7 @@ describe("Releases API Endpoints", () => {
 
     const json = (await res.json()) as ReleaseLatestResponse;
     expect(json.ok).toBe(true);
-    expect(json.data.version).toBe("0.0.0-dev");
+    expect(json.data.version).toBe(FALLBACK_RELEASE.version);
   });
 
   it("GET /api/releases/latest returns active D1 release and populates KV", async () => {
@@ -71,5 +72,12 @@ describe("Releases API Endpoints", () => {
     expect(res.status).toBe(302);
     const location = res.headers.get("location");
     expect(location).toContain("CBPOSSetup-1.3.0.exe");
+  });
+  it("does not redirect to a withdrawn installer through a warm cache", async () => {
+    await env.CACHE_KV.put("release:latest", JSON.stringify(FALLBACK_RELEASE));
+    await env.DB.prepare("UPDATE releases SET is_yanked=1,is_latest=0 WHERE channel='stable'").run();
+    const response = await call("/api/download/latest");
+    expect(response.status).toBe(503);
+    expect(response.headers.get("location")).toBeNull();
   });
 });

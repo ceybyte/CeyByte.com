@@ -1,12 +1,12 @@
-/**
- * Canonical Latest CB POS Application Version.
- * Single source of truth across web marketing, download gates, and feedback forms.
- */
-export const LATEST_APP_VERSION = "1.3.0";
-
+import releases from "../../.content/releases.json";
+import { APP_VERSION_OPTIONS as previous } from "@cbpos/shared/version";
+export const release = releases.find(
+  (item) => item.is_latest && item.channel === "stable" && !item.is_yanked,
+)!;
+export const LATEST_APP_VERSION = release.version;
 export const APP_VERSION_OPTIONS = [
-  { value: LATEST_APP_VERSION, label: `v${LATEST_APP_VERSION} (Latest)` },
-  { value: "1.2.5", label: "v1.2.5" },
-  { value: "1.2.2", label: "v1.2.2" },
-  { value: "unknown", label: "I'm not sure" },
-] as const;
+  { value: release.version, label: "v" + release.version + " (Latest)" },
+  ...previous
+    .filter((item) => item.value !== release.version)
+    .map((item) => ({ ...item, label: item.label.replace(" (Latest)", "") })),
+];

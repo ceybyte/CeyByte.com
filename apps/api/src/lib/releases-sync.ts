@@ -14,6 +14,7 @@ export type SyncResult = {
 export async function syncReleases(
   env: Env,
   trigger: "cron" | "webhook" | "admin" = "cron",
+  expectedVersion?: string,
 ): Promise<SyncResult> {
   const db = makeDb(env.DB);
   const manifestUrl =
@@ -22,7 +23,7 @@ export async function syncReleases(
   // Check stored ETag for 304 early return (02-TRD §7.2)
   const storedEtag = await env.CACHE_KV.get("release:etag");
   const headers = new Headers();
-  if (storedEtag) {
+  if (storedEtag && trigger !== "admin") {
     headers.set("if-none-match", storedEtag);
   }
 
@@ -73,10 +74,17 @@ export async function syncReleases(
 
   const manifest = parse.data;
   const version = manifest.version;
+  if (expectedVersion && expectedVersion !== version) return { synced: false, reason: "manifest_pending" };
+  if (!manifest.download_url.endsWith(`/v${version}/CBPOSSetup-${version}.exe`))
+    return { synced: false, reason: "download_url_mismatch" };
+  const existing = await env.DB.prepare("SELECT is_yanked FROM releases WHERE version=? AND channel='stable'")
+    .bind(version)
+    .first<{ is_yanked: number }>();
+  if (existing?.is_yanked) return { synced: false, reason: "withdrawn" };
   const repo = env.RELEASES_REPO || "ceybyte/cbpos-releases";
 
   // Lookup GitHub Releases API for asset size and publish time
-  let exeSize = manifest.size ?? 50 * 1024 * 1024;
+  let exeSize = manifest.size;
   let publishedAt = manifest.published_at ? new Date(manifest.published_at).getTime() : Date.now();
   let githubReleaseId: number | null = null;
 
@@ -86,7 +94,7 @@ export async function syncReleases(
       type GhRelease = {
         id: number;
         published_at: string;
-        assets: Array<{ name: string; size: number; browser_download_url: string }>;
+        assets: Array<{ name: string; size: number; browser_download_url: string; digest?: string }>;
       };
       const ghData = (await ghRes.json()) as GhRelease;
       githubReleaseId = ghData.id;
@@ -99,6 +107,8 @@ export async function syncReleases(
         (a) => a.browser_download_url === manifest.download_url || a.name.endsWith(".exe"),
       );
       if (asset) {
+        if (asset.digest && asset.digest !== "sha256:" + manifest.sha256)
+          return { synced: false, reason: "digest_mismatch" };
         exeSize = asset.size;
         if (asset.browser_download_url !== manifest.download_url) {
           await auditInsert(db, {
@@ -116,9 +126,9 @@ export async function syncReleases(
     }
   } catch (err) {
     log.warn("release_github_api_lookup_warn", { version, err });
-    // In dev / test, proceed with manifest values
   }
 
+  if (!exeSize) return { synced: false, reason: "asset_unavailable" };
   const now = Date.now();
   const releaseId = `release-${version}`;
   const exeName = `CBPOSSetup-${version}.exe`;
@@ -136,7 +146,8 @@ export async function syncReleases(
       ) VALUES (?, ?, 'stable', ?, ?, 'Windows 10 or later', ?, ?, ?, ?, ?, ?, ?, ?, 1, 0, 'github_sync', ?, ?, ?, ?)
       ON CONFLICT(version, channel) DO UPDATE SET
         is_latest = 1,
-        is_yanked = 0,
+        notes_md = excluded.notes_md,
+        changelog_raw = excluded.changelog_raw,
         exe_size = excluded.exe_size,
         exe_url = excluded.exe_url,
         exe_sha256 = excluded.exe_sha256,
@@ -149,7 +160,7 @@ export async function syncReleases(
       manifest.changelog || "",
       manifest.release_date,
       publishedAt,
-      manifest.min_version || "Windows 10 or later",
+      manifest.min_version ?? null,
       manifest.changelog || "",
       exeName,
       manifest.download_url,
@@ -170,7 +181,7 @@ export async function syncReleases(
     release_date: manifest.release_date,
     download_url: manifest.download_url,
     changelog: manifest.changelog || "",
-    min_version: manifest.min_version || "Windows 10 or later",
+    min_version: manifest.min_version ?? null,
     sha256: manifest.sha256,
     exe_size: exeSize,
     size: exeSize,
@@ -181,10 +192,6 @@ export async function syncReleases(
   await env.CACHE_KV.put("release:latest", JSON.stringify(latestPayload));
 
   const etag = res.headers.get("etag");
-  if (etag) {
-    await env.CACHE_KV.put("release:etag", etag);
-  }
-
   // Audit log entry
   await auditInsert(db, {
     actorUserId: null,
@@ -197,9 +204,12 @@ export async function syncReleases(
 
   // Trigger rebuild dispatch for static site update (02-TRD §7.2 step 6)
   try {
-    await triggerRebuild(env, `release_sync_${version}`);
+    const dispatch = await triggerRebuild(env, `release_sync_${version}`);
+    if (!dispatch.triggered) return { synced: true, version, reason: "rebuild_pending" };
+    if (etag) await env.CACHE_KV.put("release:etag", etag);
   } catch (e) {
     log.warn("release_sync_rebuild_dispatch_warn", { version, error: e });
+    return { synced: true, version, reason: "rebuild_pending" };
   }
 
   log.info("release_synced_successfully", { version, trigger });

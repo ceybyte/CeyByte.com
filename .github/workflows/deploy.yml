@@ -47,6 +47,8 @@ jobs:
         working-directory: apps/api
         run: bunx wrangler d1 migrations apply cbpos-db --remote
       - run: bun run build
+        env:
+          CBPOS_REMOTE_BUILD: "1"
         if: steps.guard.outputs.ready == 'true'
       - run: bun run deploy
         if: steps.guard.outputs.ready == 'true'
@@ -57,3 +59,11 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' "$DEPLOY_URL/api/admin/overview")" = "404"
           curl -fsS -o /dev/null "$DEPLOY_URL/"
           test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' https://www.ceybyte.com/x/?y=1)" = "301 https://ceybyte.com/x/?y=1"
+          version=$(curl -fsS "$DEPLOY_URL/api/releases/latest" | jq -er '.data.version')
+          for locale in en si ta; do
+            curl -fsS "$DEPLOY_URL/$locale/" -o "$RUNNER_TEMP/home-$locale.html"
+            sed 's/<!-- -->//g' "$RUNNER_TEMP/home-$locale.html" | grep -F "CB POS v$version" >/dev/null || {
+              echo "::error::The $locale homepage does not show the API release $version"
+              exit 1
+            }
+          done
