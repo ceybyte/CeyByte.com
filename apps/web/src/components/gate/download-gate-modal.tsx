@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { X, ArrowLeft, Download, ArrowRight } from "lucide-react";
+import { X, ArrowLeft, Download } from "lucide-react";
 import {
   BUSINESS_CATEGORIES,
   DISTRICTS,
@@ -52,6 +52,7 @@ export function DownloadGateModal() {
   const [locationSource, setLocationSource] = useState<LocationSource>("city_centroid");
   const [isPublicOnMap, setIsPublicOnMap] = useState(false); // PDPA: defaults to unchecked
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [challenge, setChallenge] = useState(0);
   const [turnstileToken, setTurnstileToken] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -140,7 +141,7 @@ export function DownloadGateModal() {
         termsAccepted,
         termsVersion: "2026-10-01",
         preferredLocale: locale,
-        turnstileToken: turnstileToken || "1x00000000000000000000AA",
+        turnstileToken,
       };
 
       const parse = DownloadGateSchema.safeParse(payload);
@@ -197,6 +198,8 @@ export function DownloadGateModal() {
       } catch {
         setErrors({ form: tErrors("INTERNAL", { requestId: "network-error" }) });
       } finally {
+        setTurnstileToken("");
+        setChallenge((n) => n + 1);
         setIsSubmitting(false);
       }
     },
@@ -230,13 +233,11 @@ export function DownloadGateModal() {
         {step !== "done" && (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
-              <span className="text-text-muted font-mono text-xs font-semibold tracking-wider uppercase">
-                {t("step", { n: step })}
-              </span>
+              <span className="text-muted text-sm">{t("step", { n: step })}</span>
               <button
                 type="button"
                 onClick={closeGate}
-                className="text-text-muted hover:text-text rounded-sm p-1 transition-colors"
+                className="text-text-muted hover:text-text rounded-sm p-3 transition-colors"
                 aria-label="Close"
               >
                 <X className="size-4" />
@@ -385,10 +386,9 @@ export function DownloadGateModal() {
             </div>
 
             {/* Sticky Action Footer on Mobile */}
-            <div className="border-hairline bg-surface/95 sticky bottom-0 -mx-5 mt-4 -mb-5 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:mb-0 sm:border-t-0 sm:bg-transparent sm:p-0 sm:pt-2">
+            <div className="border-hairline bg-surface sticky bottom-0 -mx-4 mt-4 -mb-5 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:border-t-0 sm:bg-transparent sm:p-0 sm:pt-2">
               <Button type="submit" variant="primary" size="lg" className="w-full">
                 <span>{t("s1.cta")}</span>
-                <ArrowRight className="size-4" />
               </Button>
             </div>
           </form>
@@ -521,10 +521,10 @@ export function DownloadGateModal() {
             </div>
 
             {/* Bot Defense Turnstile Widget */}
-            <TurnstileWidget onToken={(token) => setTurnstileToken(token)} action="gate" />
+            <TurnstileWidget key={challenge} onToken={setTurnstileToken} action="gate" />
 
             {/* Sticky Action Footer on Mobile */}
-            <div className="border-hairline bg-surface/95 sticky bottom-0 -mx-5 mt-4 -mb-5 flex items-center justify-between gap-3 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:static sm:mx-0 sm:mb-0 sm:border-t-0 sm:bg-transparent sm:p-0 sm:pt-2">
+            <div className="border-hairline bg-surface sticky bottom-0 -mx-4 mt-4 -mb-5 flex items-center justify-between gap-3 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:border-t-0 sm:bg-transparent sm:p-0 sm:pt-2">
               <Button
                 type="button"
                 variant="secondary"
@@ -536,7 +536,14 @@ export function DownloadGateModal() {
                 <span>{t("s2.back")}</span>
               </Button>
 
-              <Button type="submit" variant="primary" size="lg" loading={isSubmitting} className="flex-1">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={isSubmitting}
+                disabled={!turnstileToken}
+                className="min-w-0 flex-1 shrink px-2 whitespace-normal"
+              >
                 <Download className="size-4" />
                 <span>{isSubmitting ? t("s2.submitting") : t("s2.cta")}</span>
               </Button>
@@ -575,7 +582,7 @@ export function DownloadGateModal() {
   return (
     <Drawer open={isOpen} onOpenChange={(open) => !open && closeGate()}>
       <DrawerContent
-        className="bg-surface border-hairline max-h-[92vh] overflow-y-auto p-5 pb-8 outline-none"
+        className="bg-surface border-hairline max-h-[94dvh] overflow-y-auto overscroll-contain px-4 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] outline-none"
         data-lenis-prevent
       >
         <DrawerTitle className="sr-only">CB POS Download Gate</DrawerTitle>
