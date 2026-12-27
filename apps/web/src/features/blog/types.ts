@@ -8,6 +8,7 @@ export type BlogPost = {
   locale: string;
   slug: string;
   title: string;
+  author?: { name: string; url: string };
   excerpt: string;
   bodyMd: string;
   html: string;

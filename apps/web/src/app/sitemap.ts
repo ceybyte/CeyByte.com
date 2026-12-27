@@ -1,8 +1,8 @@
 // Static sitemap generated at build time covering all known routes × 3 locales.
-// Dynamic routes (ticket IDs, article slugs) are added here in Phase 4 and 8.
 export const dynamic = "force-static";
 
 import type { MetadataRoute } from "next";
+import { getBlogPosts } from "@/features/blog/source";
 import { routing } from "@/i18n/routing";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ceybyte.com";
@@ -45,5 +45,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     });
   }
 
+  for (const locale of routing.locales) {
+    for (const post of getBlogPosts(locale)) {
+      entries.push({ url: `${SITE_URL}/${locale}/blog/${post.slug}/` });
+    }
+  }
   return entries;
 }

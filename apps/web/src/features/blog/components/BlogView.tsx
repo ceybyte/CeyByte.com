@@ -37,6 +37,10 @@ export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: 
     return posts.filter((p) => p.tags.some((t) => t.toLowerCase() === tagLower));
   }, [posts, activeTag]);
 
+  const englishPosts = alsoInEnglishPosts.filter(
+    (post) => activeTag === "all" || post.tags.some((tag) => tag.toLowerCase() === activeTag),
+  );
+
   // When activeTag is "all", we separate the featured hero from the grid
   const gridPosts = useMemo(() => {
     if (activeTag === "all" && featured) {
@@ -61,7 +65,7 @@ export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: 
       )}
 
       {/* Empty State */}
-      {filteredPosts.length === 0 && (
+      {filteredPosts.length === 0 && englishPosts.length === 0 && (
         <div className="border-hairline bg-surface/70 rounded-2xl border p-12 text-center shadow-xs backdrop-blur-sm">
           <p className="text-muted text-sm">{copy.empty}</p>
         </div>
@@ -77,7 +81,7 @@ export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: 
       )}
 
       {/* Also In English Section (for SI / TA when English articles exist without translation) */}
-      {locale !== "en" && activeTag === "all" && alsoInEnglishPosts.length > 0 && (
+      {locale !== "en" && englishPosts.length > 0 && (
         <section className="border-hairline mt-16 space-y-6 border-t pt-12">
           <div className="space-y-1">
             <h3 className="text-foreground flex items-center gap-2 text-xl font-bold tracking-tight">
@@ -90,7 +94,7 @@ export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: 
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {alsoInEnglishPosts.map((post) => (
+            {englishPosts.map((post) => (
               <PostCard key={post.id} post={post} locale={locale} isAlsoInEnglish={true} />
             ))}
           </div>

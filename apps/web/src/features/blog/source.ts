@@ -8,6 +8,7 @@ interface RawBlogPost {
   locale: string;
   slug: string;
   title: string;
+  author?: BlogPost["author"];
   excerpt: string;
   bodyMd?: string;
   body_md?: string;
@@ -66,6 +67,7 @@ function normalizePost(raw: RawBlogPost, isFallback = false): BlogPost {
     locale: raw.locale,
     slug: raw.slug,
     title: raw.title,
+    author: raw.author,
     excerpt: raw.excerpt,
     bodyMd: raw.bodyMd || raw.body_md || "",
     html,
