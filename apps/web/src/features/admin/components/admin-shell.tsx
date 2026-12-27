@@ -12,41 +12,41 @@ interface AdminShellProps {
   children: React.ReactNode;
 }
 
+export const AdminOverviewContext = React.createContext<{
+  data: OverviewData | null;
+  refresh: () => Promise<void>;
+} | null>(null);
+
 export function AdminShell({ children }: AdminShellProps) {
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<OverviewData | null>(null);
 
-  useEffect(() => {
-    let mounted = true;
-
-    async function checkAuth() {
-      // In dev or test environments, allow bypass if header/cookie or test mock is set
-      try {
-        const data = await fetchOverview();
-        if (mounted) {
-          setOverview(data);
-          setLoading(false);
-        }
-      } catch (err: unknown) {
-        if (mounted) {
-          // Strict 404 for non-admins visiting /admin (AC-08.1)
-          const status = (err as { status?: number })?.status;
-          if (status === 404 || status === 401 || status === 403) {
-            notFound();
-          } else {
-            // In dev mode without running API server or during static build
-            setLoading(false);
-          }
-        }
-      }
+  const [unauthorized, setUnauthorized] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const refresh = React.useCallback(async () => {
+    try {
+      setOverview(await fetchOverview());
+      setFailed(false);
+    } catch (error) {
+      if ([401, 403, 404].includes((error as { status: number }).status)) setUnauthorized(true);
+      else setFailed(true);
+    } finally {
+      setLoading(false);
     }
-
-    checkAuth();
-    return () => {
-      mounted = false;
-    };
   }, []);
-
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  if (unauthorized) notFound();
+  if (failed && !overview)
+    return (
+      <main className="mx-auto max-w-xl p-8" role="alert">
+        Unable to load the admin console.{" "}
+        <button onClick={refresh} className="underline">
+          Retry
+        </button>
+      </main>
+    );
   if (loading) {
     return (
       <div className="bg-canvas text-text-muted flex min-h-screen items-center justify-center">
@@ -69,7 +69,19 @@ export function AdminShell({ children }: AdminShellProps) {
             feedback: overview?.openTickets,
           }}
         />
-        <main className="min-w-0 flex-1 overflow-x-auto p-4 sm:p-6 lg:p-10">{children}</main>
+        <main className="min-w-0 flex-1 overflow-x-auto p-4 sm:p-6 lg:p-10">
+          <AdminOverviewContext.Provider value={{ data: overview, refresh }}>
+            {failed && (
+              <p role="alert">
+                Refresh failed. Showing previous results.{" "}
+                <button onClick={refresh} className="underline">
+                  Retry
+                </button>
+              </p>
+            )}
+            {children}
+          </AdminOverviewContext.Provider>
+        </main>
       </div>
       <Toaster position="bottom-right" />
     </div>

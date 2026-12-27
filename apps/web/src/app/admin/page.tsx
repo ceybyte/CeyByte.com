@@ -1,31 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { AdminOverviewContext } from "@/features/admin/components/admin-shell";
+import React, { useContext, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Layers } from "lucide-react";
-import { fetchOverview, syncReleases, triggerRebuild, OverviewData } from "@/features/admin/api";
+import { syncReleases, triggerRebuild } from "@/features/admin/api";
 import { toast } from "sonner";
 
 export default function AdminOverviewPage() {
-  const [data, setData] = useState<OverviewData | null>(null);
+  const overview = useContext(AdminOverviewContext);
+  const data = overview?.data;
   const [syncing, setSyncing] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
-
-  const [failed, setFailed] = useState(false);
-  async function loadData() {
-    setFailed(false);
-    try {
-      const res = await fetchOverview();
-      setData(res);
-    } catch {
-      setData(null);
-      setFailed(true);
-    }
-  }
-
-  useEffect(() => {
-    loadData();
-  }, []);
 
   async function handleSyncReleases() {
     setSyncing(true);
@@ -36,7 +22,7 @@ export default function AdminOverviewPage() {
         toast.warning("Release imported. Website rebuild is pending.");
       else if (!result.synced) toast.error("Sync failed: " + result.reason);
       else toast.success("Release imported. Website rebuild requested.");
-      loadData();
+      await overview?.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to sync releases";
       toast.error(msg);
@@ -87,14 +73,7 @@ export default function AdminOverviewPage() {
         </div>
       </div>
 
-      {failed ? (
-        <p role="alert">
-          Couldn’t load the overview.{" "}
-          <button className="underline" onClick={loadData}>
-            Try again
-          </button>
-        </p>
-      ) : !data ? (
+      {!data ? (
         <p role="status">Loading overview…</p>
       ) : (
         <div className="space-y-10 pt-5">
