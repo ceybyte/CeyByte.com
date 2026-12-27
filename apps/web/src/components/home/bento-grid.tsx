@@ -1,76 +1,55 @@
-"use client";
-
-import { useTranslations } from "next-intl";
-import { Crosshair } from "@/components/brand/crosshair";
-import { Reveal } from "@/components/motion/reveal";
-import { HardwareCard } from "./bento/hardware-card";
-import { KeyboardCard } from "./bento/keyboard-card";
-import { OfflineCard } from "./bento/offline-card";
-import { ReceiptCard } from "./bento/receipt-card";
+import Image from "next/image";
+import { useLocale, useTranslations } from "next-intl";
 import { TaxCard } from "./bento/tax-card";
-import { WeighingCard } from "./bento/weighing-card";
 
 export function BentoGrid() {
-  const t = useTranslations("home.solution");
-
+  const locale = useLocale();
+  const t = useTranslations("home");
+  const sections = [
+    ["keyboard", "05_pos_payment"],
+    ["receipts", "40_settings_receipt"],
+    ["hardware", "41_settings_hardware"],
+  ] as const;
   return (
-    <section id="features" className="border-hairline bg-surface/10 relative border-b py-20 sm:py-24">
-      {/* Structural Crosshairs */}
-      <Crosshair className="top-0 left-0 -translate-x-1/2 -translate-y-1/2" />
-      <Crosshair className="top-0 right-0 translate-x-1/2 -translate-y-1/2" />
-      <Crosshair className="bottom-0 left-0 -translate-x-1/2 translate-y-1/2" />
-      <Crosshair className="right-0 bottom-0 translate-x-1/2 translate-y-1/2" />
-
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <div className="mb-12 max-w-3xl sm:mb-16">
-            <span className="text-azure mb-3 block font-mono text-xs font-semibold tracking-wider uppercase">
-              BUILT FOR SRI LANKAN RETAIL COUNTERS
-            </span>
-            <h2 className="text-display text-text text-3xl leading-tight font-bold tracking-tight sm:text-4xl lg:text-5xl">
-              {t("title")}
-            </h2>
-          </div>
-        </Reveal>
-
-        {/* 3×3 Bento Grid */}
-        <div className="grid grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-3">
-          {/* Row 1: Keyboard (2 cols) + Offline (1 col) */}
-          <div className="lg:col-span-2">
-            <Reveal delay={0.05}>
-              <KeyboardCard className="h-full" />
-            </Reveal>
-          </div>
-          <div className="lg:col-span-1">
-            <Reveal delay={0.1}>
-              <OfflineCard className="h-full" />
-            </Reveal>
-          </div>
-
-          {/* Row 2: Hardware (1 col) + Dual-Tax (2 cols) */}
-          <div className="lg:col-span-1">
-            <Reveal delay={0.15}>
-              <HardwareCard className="h-full" />
-            </Reveal>
-          </div>
-          <div className="lg:col-span-2">
-            <Reveal delay={0.2}>
-              <TaxCard className="h-full" />
-            </Reveal>
-          </div>
-
-          {/* Row 3: Receipts (1 col) + Weighing & Backups (2 cols) */}
-          <div className="lg:col-span-1">
-            <Reveal delay={0.25}>
-              <ReceiptCard className="h-full" />
-            </Reveal>
-          </div>
-          <div className="lg:col-span-2">
-            <Reveal delay={0.3}>
-              <WeighingCard className="h-full" />
-            </Reveal>
-          </div>
-        </div>
+    <section id="features" className="bg-surface py-16 sm:py-24">
+      <div className="mx-auto max-w-7xl space-y-14 px-5 sm:px-8 lg:px-12">
+        <h2 className="max-w-3xl text-3xl font-bold tracking-tight text-balance sm:text-5xl">
+          {t("solution.title")}
+        </h2>
+        {sections.map(([name, file], index) => {
+          const src = `/pos/${locale}-${file}.png`;
+          return (
+            <section key={name} className="grid items-center gap-7 lg:grid-cols-2 lg:gap-16">
+              <div className={index === 1 ? "lg:order-last" : ""}>
+                <h3 className="text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
+                  {t(`bento.${name}.title`)}
+                </h3>
+                <p className="mt-4 max-w-xl text-lg leading-relaxed">{t(`bento.${name}.body`)}</p>
+                {name === "hardware" && (
+                  <>
+                    <h3 className="mt-7 text-xl font-semibold">{t("bento.weigh.title")}</h3>
+                    <p className="mt-3 text-base leading-relaxed">{t("bento.weigh.body")}</p>
+                  </>
+                )}
+              </div>
+              <a
+                href={src}
+                className="cursor-zoom-in"
+                aria-label={t("hero.enlarge") + " — " + t(`bento.${name}.title`)}
+              >
+                <Image
+                  src={src}
+                  unoptimized
+                  alt={t(`bento.${name}.title`)}
+                  width={name === "keyboard" ? 920 : 1440}
+                  height={name === "keyboard" ? 640 : 900}
+                  className="h-auto w-full"
+                />
+              </a>
+            </section>
+          );
+        })}
+        <TaxCard />
       </div>
     </section>
   );

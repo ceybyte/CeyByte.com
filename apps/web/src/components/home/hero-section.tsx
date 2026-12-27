@@ -1,5 +1,6 @@
 "use client";
 
+import { TelemetryStrip } from "./telemetry-strip";
 import Image from "next/image";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -47,6 +48,9 @@ export function HeroSection() {
               {t("cta")}
             </a>
           </Button>
+          <Link href="/features" className="ml-4 inline-block py-3 hover:underline">
+            {t("secondary")}
+          </Link>
           <Link href="/releases" className="text-muted mt-4 block text-sm hover:underline">
             Windows 10+ / CB POS v{release.version}
             {release.exe_size ? ` / ${Math.round(release.exe_size / 1048576)} MB` : ""}
@@ -94,6 +98,7 @@ export function HeroSection() {
           </figcaption>
         </figure>
       </div>
+      <TelemetryStrip />
       <section className="mt-20 grid items-center gap-10 lg:mt-32 lg:grid-cols-2">
         <div className="lg:order-last">
           <h2 className="max-w-xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
@@ -116,14 +121,6 @@ export function HeroSection() {
           />
         </a>
       </section>
-      <nav className="mt-16 flex flex-wrap justify-between gap-5 text-lg font-medium underline-offset-4">
-        <Link className="hover:underline" href="/features">
-          {t("secondary")}
-        </Link>
-        <Link className="hover:underline" href="/map">
-          {t("shops")}
-        </Link>
-      </nav>
     </section>
   );
 }
