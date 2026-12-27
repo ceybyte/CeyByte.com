@@ -37,6 +37,7 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
 
   const tagItems: TagItem[] = [
     { key: "all", label: t("tags.all") },
+    { key: "guides", label: t("tags.guides") },
     { key: "releases", label: t("tags.releases") },
     { key: "tax", label: t("tags.tax") },
     { key: "stories", label: t("tags.stories") },
@@ -45,13 +46,10 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
 
   return (
     <div className="bg-background min-h-screen pb-20">
-      <main className="mx-auto max-w-6xl space-y-12 px-4 py-12 md:py-16">
+      <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 md:py-12">
         {/* Header Strip */}
-        <div className="border-hairline flex flex-col justify-between gap-6 border-b pb-8 md:flex-row md:items-end">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="max-w-2xl space-y-3">
-            <div className="text-azure-text inline-flex items-center gap-2 font-mono text-xs tracking-wider uppercase">
-              <span>CB POS EDITORIAL</span>
-            </div>
             <h1 className="text-foreground text-3xl font-extrabold tracking-tight md:text-5xl">
               {t("title")}
             </h1>
@@ -84,7 +82,7 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
             alsoInEnglishLead: t("alsoInEnglishLead"),
           }}
         />
-      </main>
+      </div>
     </div>
   );
 }

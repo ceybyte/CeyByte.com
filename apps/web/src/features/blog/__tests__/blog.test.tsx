@@ -26,7 +26,7 @@ describe("S10 Blog UI Components", () => {
     updatedAt: "2026-10-21T00:00:00.000Z",
   };
 
-  test("TagFilterBar renders all categories with azure accent on active filter and adheres to green button rule", () => {
+  test("TagFilterBar exposes the selected category and adheres to green button rule", () => {
     const html = renderToString(
       <TagFilterBar
         activeTag="all"
@@ -44,7 +44,8 @@ describe("S10 Blog UI Components", () => {
     expect(html).toContain("All");
     expect(html).toContain("Releases");
     expect(html).toContain("Tax");
-    expect(html).toContain("border-azure/40");
+    expect(html).toContain('aria-selected="true"');
+    expect(html).toContain('aria-selected="false"');
     const forbiddenGreen = ["#", "39FF14"].join("");
     expect(html).not.toContain(forbiddenGreen);
   });
@@ -57,12 +58,18 @@ describe("S10 Blog UI Components", () => {
     expect(html).toContain('href="/en/blog/dual-tax-vat-sscl"');
   });
 
-  test("FeaturedPostCard renders full-width hero layout with featured badge", () => {
+  test("FeaturedPostCard credits a named author and links to the article", () => {
     const html = renderToString(
-      <FeaturedPostCard post={mockPost} locale="en" featuredLabel="Featured" readingTimeLabel="5 min read" />,
+      <FeaturedPostCard
+        post={{ ...mockPost, author: { name: "Akash Hasendra", url: "https://github.com/HMAHD" } }}
+        locale="en"
+        featuredLabel="Featured"
+        readingTimeLabel="5 min read"
+      />,
     );
 
     expect(html).toContain("Featured");
+    expect(html).toContain("Akash Hasendra");
     expect(html).toContain("How CB POS Works Out VAT and SSCL from MRP");
     expect(html).toContain("5 min read");
     expect(html).toContain('href="/en/blog/dual-tax-vat-sscl"');

@@ -15,7 +15,7 @@ export function TagFilterBar({ activeTag, onSelectTag, tags, className = "" }: T
     <div
       role="tablist"
       aria-label="Filter blog posts by category"
-      className={`flex scrollbar-none items-center gap-2 overflow-x-auto pb-2 ${className}`}
+      className={`flex flex-wrap items-center gap-x-5 gap-y-1 ${className}`}
     >
       {tags.map((tag) => {
         const isActive = activeTag.toLowerCase() === tag.key.toLowerCase();
@@ -25,10 +25,10 @@ export function TagFilterBar({ activeTag, onSelectTag, tags, className = "" }: T
             role="tab"
             aria-selected={isActive}
             onClick={() => onSelectTag(tag.key)}
-            className={`focus-visible:ring-azure rounded-full px-4 py-2 font-mono text-xs whitespace-nowrap transition-all duration-200 focus:outline-none focus-visible:ring-2 ${
+            className={`focus-visible:ring-azure min-h-11 border-b-2 text-sm whitespace-nowrap focus:outline-none focus-visible:ring-2 ${
               isActive
-                ? "border-azure/40 bg-azure/10 text-azure-text border font-semibold shadow-xs"
-                : "border-hairline bg-surface/80 text-muted hover:border-hairline hover:text-text hover:bg-surface-elevated border"
+                ? "border-azure-text text-azure-text font-semibold"
+                : "text-muted hover:text-text border-transparent"
             }`}
           >
             {tag.label}
