@@ -61,7 +61,7 @@ export function AdminShell({ children }: AdminShellProps) {
   return (
     <div className="bg-canvas text-text-primary flex min-h-screen flex-col antialiased">
       <AdminTopbar />
-      <div className="flex flex-1">
+      <div className="flex flex-1 flex-col md:flex-row">
         <AdminNav
           counts={{
             merchants: overview?.merchants,
@@ -69,7 +69,7 @@ export function AdminShell({ children }: AdminShellProps) {
             feedback: overview?.openTickets,
           }}
         />
-        <main className="flex-1 overflow-x-auto p-6">{children}</main>
+        <main className="min-w-0 flex-1 overflow-x-auto p-4 sm:p-6 lg:p-10">{children}</main>
       </div>
       <Toaster position="bottom-right" />
     </div>

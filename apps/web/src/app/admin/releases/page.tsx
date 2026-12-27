@@ -17,26 +17,7 @@ export default function AdminReleasesPage() {
       const res = await fetchReleases();
       setReleases(res.items);
     } catch {
-      // In dev fallback
-      setReleases([
-        {
-          id: "1",
-          version: "1.3.0",
-          channel: "stable",
-          title: "CB POS v1.3.0",
-          notesMd: "Initial stable release",
-          minOs: "Windows 10 or later",
-          releaseDate: "2026-10-15",
-          publishedAt: Date.now(),
-          exeName: "CBPOSSetup-1.3.0.exe",
-          exeUrl: "https://github.com/ceybyte/cbpos-releases/releases/download/v1.3.0/CBPOSSetup-1.3.0.exe",
-          exeSize: 45200000,
-          exeSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          isLatest: true,
-          isYanked: false,
-          source: "github_sync",
-        },
-      ]);
+      toast.error("Could not load releases. Try again.");
     } finally {
       setLoading(false);
     }
@@ -49,8 +30,12 @@ export default function AdminReleasesPage() {
   async function handleSync() {
     setSyncing(true);
     try {
-      await syncReleases();
-      toast.success("GitHub releases synced successfully");
+      const result = await syncReleases();
+      if (result.reason === "not_modified") toast.info("Releases are up to date");
+      else if (result.reason === "rebuild_pending")
+        toast.warning("Release imported. Website rebuild is pending.");
+      else if (!result.synced) toast.error("Sync failed: " + result.reason);
+      else toast.success("Release imported. Website rebuild requested.");
       loadReleases();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to sync releases";

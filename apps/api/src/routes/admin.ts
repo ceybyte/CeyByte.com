@@ -10,7 +10,7 @@ import {
   releases,
   users,
 } from "@cbpos/shared/db/schema";
-import { and, asc, count, desc, eq, inArray, isNull, like, or } from "drizzle-orm";
+import { and, asc, gte, count, desc, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { auditInsert } from "../lib/audit";
 import { ApiError } from "../lib/errors";
@@ -34,6 +34,9 @@ export const adminRoutes = new Hono<AppEnv>()
   // 1. Overview KPIs
   .get("/admin/overview", async (c) => {
     const db = c.get("db");
+    // Midnight in Sri Lanka (UTC+05:30).
+    const offset = 330 * 60_000;
+    const midnight = new Date(Math.floor((Date.now()+offset)/86_400_000)*86_400_000-offset);
     const [shops, slips, tickets, covered, todayLogs] = await db.batch([
       db.select({ n: count() }).from(merchants).where(isNull(merchants.deletedAt)),
       db.select({ n: count() }).from(donations).where(eq(donations.status, "pending_review")),
@@ -50,7 +53,7 @@ export const adminRoutes = new Hono<AppEnv>()
       db
         .select({ n: count() })
         .from(merchantLogs)
-        .where(eq(merchantLogs.event, "installer_download_started")),
+        .where(and(eq(merchantLogs.event, "installer_download_started"),gte(merchantLogs.createdAt,midnight))),
     ]);
 
     const distinctDistricts = new Set(covered.map((r) => r.district)).size;
@@ -63,7 +66,6 @@ export const adminRoutes = new Hono<AppEnv>()
         openTickets: tickets[0]?.n ?? 0,
         districtsCovered: distinctDistricts,
         todayDownloads: todayLogs[0]?.n ?? 0,
-        sparkline: [14, 21, 18, 25, 32, 28, 35, 30, 42, 48, 44, 50, 56, 52],
       },
     } as const);
   })

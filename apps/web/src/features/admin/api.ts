@@ -4,7 +4,6 @@ export interface OverviewData {
   openTickets: number;
   districtsCovered: number;
   todayDownloads: number;
-  sparkline: number[];
 }
 
 export interface AdminMerchant {
@@ -194,8 +193,8 @@ export async function fetchReleases(): Promise<{ items: AdminRelease[] }> {
   return request<{ items: AdminRelease[] }>("/api/admin/releases");
 }
 
-export async function syncReleases(): Promise<{ synced: boolean; releaseCount?: number }> {
-  return request<{ synced: boolean; releaseCount?: number }>("/api/admin/releases/sync", {
+export async function syncReleases(): Promise<{ synced: boolean; reason?: string; version?: string }> {
+  return request<{ synced: boolean; reason?: string; version?: string }>("/api/admin/releases/sync", {
     method: "POST",
   });
 }
@@ -214,11 +213,10 @@ export async function fetchAuditLog(): Promise<{ items: AdminAuditEntry[] }> {
   return request<{ items: AdminAuditEntry[] }>("/api/admin/audit");
 }
 
-export async function triggerRebuild(reason?: string): Promise<{ queued: boolean; reason?: string }> {
-  return request<{ queued: boolean; reason?: string }>("/api/admin/rebuild", {
-    method: "POST",
-    body: JSON.stringify({ reason: reason || "admin_manual" }),
-  });
+export async function triggerRebuild(reason="admin_manual") {
+  const result = await request<{triggered:boolean;message:string}>("/api/admin/rebuild",{method:"POST",body:JSON.stringify({reason})});
+  if(!result.triggered) throw new Error(result.message || "Website rebuild unavailable");
+  return result;
 }
 
 export interface AdminFeedbackTicket {
