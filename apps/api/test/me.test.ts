@@ -137,6 +137,9 @@ describe("Owner-Scoped /api/me Endpoints (F-09 / AC-09.2)", () => {
       cookie: session.cookie,
       body: JSON.stringify({
         shopName: "Updated Shop Name",
+        lat: 6.93458,
+        lng: 79.86128,
+        locationSource: "gps",
         category: "minimart",
         isPublicOnMap: false,
       }),
@@ -152,9 +155,12 @@ describe("Owner-Scoped /api/me Endpoints (F-09 / AC-09.2)", () => {
     expect(body.data.listing.isPublicOnMap).toBe(false);
 
     // Verify update in D1
-    const row = await env.DB.prepare("SELECT shop_name, is_public_on_map FROM merchants WHERE id = ?")
+    const row = await env.DB.prepare(
+      "SELECT shop_name, is_public_on_map,lat,lng,location_source FROM merchants WHERE id = ?",
+    )
       .bind(merchantId)
       .first<{ shop_name: string; is_public_on_map: number }>();
+    expect(row).toMatchObject({ lat: 6.93458, lng: 79.86128, location_source: "gps" });
     expect(row?.shop_name).toBe("Updated Shop Name");
     expect(row?.is_public_on_map).toBe(0);
   });

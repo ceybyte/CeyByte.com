@@ -26,6 +26,7 @@ export function ListingTab({ listing, onListingUpdated, copy }: ListingTabProps)
   const [city, setCity] = useState(listing.city);
   const [whatsapp, setWhatsapp] = useState(listing.whatsapp ?? "");
   const [telegram, setTelegram] = useState(listing.telegram ?? "");
+  const [source, setSource] = useState<string>();
   const [lat, setLat] = useState(listing.lat);
   const [lng, setLng] = useState(listing.lng);
   const [isPublicOnMap, setIsPublicOnMap] = useState(listing.isPublicOnMap);
@@ -37,6 +38,7 @@ export function ListingTab({ listing, onListingUpdated, copy }: ListingTabProps)
     setDistrict(newDistrict);
     const centroid = DISTRICT_CENTROIDS[newDistrict];
     if (centroid) {
+      setSource("city_centroid");
       setLat(centroid.lat);
       setLng(centroid.lng);
     }
@@ -58,6 +60,7 @@ export function ListingTab({ listing, onListingUpdated, copy }: ListingTabProps)
         city: city.trim(),
         whatsapp: whatsapp.trim() || null,
         telegram: telegram.trim() || null,
+        locationSource: source,
         lat,
         lng,
         isPublicOnMap,
@@ -204,19 +207,13 @@ export function ListingTab({ listing, onListingUpdated, copy }: ListingTabProps)
 
         {/* MiniMap Pin */}
         <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label className="text-muted-foreground font-mono text-xs tracking-wider uppercase">
-              Map coordinates (drag pin to adjust)
-            </label>
-            <span className="text-muted-foreground font-mono text-[11px]">
-              {lat.toFixed(4)}, {lng.toFixed(4)}
-            </span>
-          </div>
-          <div className="border-border h-60 overflow-hidden rounded border">
+          <h3 className="mb-2 font-medium">Map coordinates</h3>
+          <div>
             <MiniMap
               lat={lat}
               lng={lng}
-              onChange={({ lat: newLat, lng: newLng }) => {
+              onChange={({ lat: newLat, lng: newLng, source }) => {
+                setSource(source);
                 setLat(newLat);
                 setLng(newLng);
               }}

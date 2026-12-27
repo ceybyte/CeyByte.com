@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useRef, useState, useCallback, useMemo } from "react";
+import type { Map as GeoMap, Marker } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import React, { useRef, useState, useCallback, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { MapPin, Locate, AlertCircle } from "lucide-react";
+import { Locate, AlertCircle } from "lucide-react";
 import { SRI_LANKA_BOUNDS } from "@cbpos/shared/enums";
 import type { LocationSource } from "@cbpos/shared/enums";
 import { Button } from "@/components/ui/button";
@@ -49,53 +51,62 @@ export function MiniMap({ lat, lng, onChange, error }: MiniMapProps) {
 
   const { minLat, maxLat, minLng, maxLng } = SRI_LANKA_BOUNDS;
 
-  // Convert lat/lng to percentage within viewport (0 to 100%)
-  const pinPercent = useMemo(() => {
-    const clampedLat = Math.min(Math.max(lat, minLat), maxLat);
-    const clampedLng = Math.min(Math.max(lng, minLng), maxLng);
-    const x = ((clampedLng - minLng) / (maxLng - minLng)) * 100;
-    const y = ((maxLat - clampedLat) / (maxLat - minLat)) * 100;
-    return { x: Math.min(Math.max(x, 2), 98), y: Math.min(Math.max(y, 2), 98) };
-  }, [lat, lng, minLat, maxLat, minLng, maxLng]);
+  const active = useRef<{ map: GeoMap; marker: Marker } | null>(null);
+  const current = useRef({ lat, lng, onChange });
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    current.current = { lat, lng, onChange };
+    if (!active.current) return;
+    const { marker, map } = active.current;
+    marker.setLngLat([lng, lat]);
+    if (!map.getBounds().contains([lng, lat])) map.jumpTo({ center: [lng, lat] });
+  }, [lat, lng, onChange]);
 
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      const rect = containerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-
-      const clientX = e.clientX;
-      const clientY = e.clientY;
-
-      const updatePosition = (xPos: number, yPos: number) => {
-        const xRel = Math.min(Math.max((xPos - rect.left) / rect.width, 0), 1);
-        const yRel = Math.min(Math.max((yPos - rect.top) / rect.height, 0), 1);
-
-        const newLng = minLng + xRel * (maxLng - minLng);
-        const newLat = maxLat - yRel * (maxLat - minLat);
-
-        onChange({
-          lat: Number(newLat.toFixed(5)),
-          lng: Number(newLng.toFixed(5)),
-          source: "pin",
-        });
+  useEffect(() => {
+    let cancelled = false;
+    async function start() {
+      const [lib, { buildBasemapStyle }] = await Promise.all([import("maplibre-gl"), import("../map/style")]);
+      if (cancelled || !containerRef.current) return;
+      const point: [number, number] = [current.current.lng, current.current.lat];
+      lib.setWorkerUrl(window.location.origin + "/maplibre-gl-worker.js");
+      const map = new lib.Map({
+        container: containerRef.current,
+        style: buildBasemapStyle("light", ""),
+        center: point,
+        zoom: 9,
+        maxZoom: 17,
+        minZoom: 5,
+        renderWorldCopies: false,
+        dragRotate: false,
+        scrollZoom: false,
+      });
+      const marker = new lib.Marker({ draggable: true }).setLngLat(point).addTo(map);
+      active.current = { map, marker };
+      map.addControl(new lib.NavigationControl({ showCompass: false }));
+      const place = ({ lat, lng }: { lat: number; lng: number }) => {
+        if (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng) {
+          marker.setLngLat([current.current.lng, current.current.lat]);
+          setDetectStatus("approx");
+          return;
+        }
+        setDetectStatus("idle");
+        current.current.onChange({ lat: +lat.toFixed(6), lng: +lng.toFixed(6), source: "pin" });
       };
-
-      updatePosition(clientX, clientY);
-
-      const onPointerMove = (moveEv: PointerEvent) => {
-        updatePosition(moveEv.clientX, moveEv.clientY);
-      };
-
-      const onPointerUp = () => {
-        window.removeEventListener("pointermove", onPointerMove);
-        window.removeEventListener("pointerup", onPointerUp);
-      };
-
-      window.addEventListener("pointermove", onPointerMove);
-      window.addEventListener("pointerup", onPointerUp);
-    },
-    [minLat, maxLat, minLng, maxLng, onChange],
-  );
+      map.on("click", (e) => place(e.lngLat));
+      marker.on("dragend", () => place(marker.getLngLat()));
+      map.on("error", (e) => {
+        if (!cancelled && "sourceId" in e && e.sourceId === "districts") setFailed(true);
+      });
+    }
+    start().catch(() => {
+      if (!cancelled) setFailed(true);
+    });
+    return () => {
+      cancelled = true;
+      active.current?.map.remove();
+      active.current = null;
+    };
+  }, [minLat, maxLat, minLng, maxLng]);
 
   const handleDetectLocation = useCallback(() => {
     if (!navigator.geolocation) {
@@ -130,7 +141,7 @@ export function MiniMap({ lat, lng, onChange, error }: MiniMapProps) {
   return (
     <div className="flex flex-col gap-2">
       {/* Detect location secondary button */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-text-muted text-xs">{t("pin.help")}</span>
         <Button
           type="button"
@@ -160,67 +171,47 @@ export function MiniMap({ lat, lng, onChange, error }: MiniMapProps) {
         </div>
       )}
 
-      {/* Interactive Sri Lanka Map Container (200px tall) */}
       <div
         ref={containerRef}
-        onPointerDown={handlePointerDown}
-        role="application"
-        aria-label="Sri Lanka location map. Click or drag to place your shop's pin."
-        className="border-hairline bg-canvas relative h-[200px] w-full cursor-crosshair touch-none overflow-hidden rounded-md border select-none"
-      >
-        {/* Subtle coordinate grid lines */}
-        <div className="pointer-events-none absolute inset-0 opacity-15">
-          <div className="border-hairline-grid absolute inset-y-0 left-1/4 border-r border-dashed" />
-          <div className="border-hairline-grid absolute inset-y-0 left-2/4 border-r border-dashed" />
-          <div className="border-hairline-grid absolute inset-y-0 left-3/4 border-r border-dashed" />
-          <div className="border-hairline-grid absolute inset-x-0 top-1/4 border-b border-dashed" />
-          <div className="border-hairline-grid absolute inset-x-0 top-2/4 border-b border-dashed" />
-          <div className="border-hairline-grid absolute inset-x-0 top-3/4 border-b border-dashed" />
-        </div>
-
-        {/* Stylized Sri Lanka SVG Map Silhouette */}
-        <svg
-          viewBox="0 0 100 160"
-          preserveAspectRatio="xMidYMid meet"
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          aria-hidden="true"
-        >
-          {/* Sri Lanka Landmass Path */}
-          <path
-            d="M 52,12 C 48,15 45,20 44,26 C 40,28 36,32 35,38 C 34,44 38,50 37,58 C 34,66 31,76 30,86 C 30,98 33,108 38,118 C 42,126 47,136 53,142 C 58,146 63,144 67,138 C 73,130 76,118 78,106 C 80,94 82,82 78,70 C 75,60 70,52 68,42 C 67,32 68,22 62,15 C 58,10 55,10 52,12 Z"
-            className="fill-surface-elevated stroke-hairline"
-            strokeWidth="1.5"
-          />
-          {/* Jaffna Peninsula Feature */}
-          <path
-            d="M 44,20 C 46,14 49,8 54,6 C 58,8 60,14 56,18 Z"
-            className="fill-surface-elevated stroke-hairline"
-            strokeWidth="1.5"
-          />
-        </svg>
-
-        {/* Draggable Azure Pin Marker with Animated Rim Glow */}
-        <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full transition-all duration-75"
-          style={{
-            left: `${pinPercent.x}%`,
-            top: `${pinPercent.y}%`,
-          }}
-        >
-          {/* Pulse Ripple */}
-          <span className="bg-azure absolute -bottom-1 left-1/2 size-3 -translate-x-1/2 animate-ping rounded-full opacity-60" />
-          {/* Base Pin Anchor Dot */}
-          <span className="bg-text absolute -bottom-0.5 left-1/2 size-1.5 -translate-x-1/2 rounded-full shadow-sm" />
-          {/* Pin Icon with Azure Gradient Fills */}
-          <div className="bg-azure text-text flex size-7 items-center justify-center rounded-full shadow-lg ring-2 ring-white/20">
-            <MapPin className="size-4 fill-current stroke-1" />
-          </div>
-        </div>
-
-        {/* Coordinate Readout Badge in bottom-left */}
-        <div className="bg-surface/90 border-hairline text-text-muted pointer-events-none absolute bottom-2 left-2 rounded px-2 py-0.5 font-mono text-[10px] backdrop-blur-xs">
-          {lat.toFixed(4)}°N, {lng.toFixed(4)}°E
-        </div>
+        hidden={failed}
+        aria-label={t("pin.help")}
+        className="border-hairline h-72 w-full overflow-hidden rounded-md border"
+      />
+      {failed && (
+        <p role="status" className="text-sm">
+          {t("pin.unavailable")}
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-3">
+        {(["lat", "lng"] as const).map((axis) => {
+          const value = axis === "lat" ? lat : lng;
+          return (
+            <label key={axis} className="text-text-muted min-w-0 text-xs">
+              {t("pin." + axis)}
+              <input
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    event.currentTarget.blur();
+                  }
+                }}
+                key={value}
+                type="number"
+                inputMode="decimal"
+                required
+                step="any"
+                min={axis === "lat" ? minLat : minLng}
+                max={axis === "lat" ? maxLat : maxLng}
+                defaultValue={value}
+                className="border-hairline bg-canvas text-text mt-1 h-11 w-full rounded border px-2 text-base"
+                onBlur={(e) => {
+                  if (e.target.validity.valid && e.target.valueAsNumber !== value)
+                    onChange({ lat, lng, [axis]: e.target.valueAsNumber, source: "pin" });
+                }}
+              />
+            </label>
+          );
+        })}
       </div>
 
       {error && <span className="text-error text-xs">{error}</span>}

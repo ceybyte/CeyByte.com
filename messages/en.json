@@ -409,6 +409,9 @@
       "approx": "We could only find your location roughly. Drag the pin to your shop's entrance."
     },
     "pin": {
+      "lat": "Latitude",
+      "lng": "Longitude",
+      "unavailable": "Map unavailable. Enter the coordinates below or use your current location.",
       "help": "Drag the pin to your shop's entrance."
     },
     "public": {
