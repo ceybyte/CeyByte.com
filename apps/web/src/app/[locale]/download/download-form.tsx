@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download, ArrowRight } from "lucide-react";
+import { TurnstileWidget } from "@/components/gate/turnstile-widget";
+import { Download } from "lucide-react";
 import { BUSINESS_CATEGORIES, DISTRICTS, type District } from "@cbpos/shared/enums";
 import { DISTRICT_CENTROIDS } from "@/components/gate/mini-map";
 import { Button } from "@/components/ui/button";
@@ -23,27 +24,21 @@ export function DownloadForm({ locale }: DownloadFormProps) {
   const [whatsapp, setWhatsapp] = useState("");
   const [sameAsPhone, setSameAsPhone] = useState(false);
 
+  const [token, setToken] = useState("");
   const centroid = DISTRICT_CENTROIDS[selectedDistrict] ?? { lat: 6.9271, lng: 79.8612 };
 
   return (
-    <form
-      action="/api/downloads"
-      method="POST"
-      className="border-hairline bg-surface mx-auto max-w-xl space-y-6 rounded-lg border p-6 shadow-xl sm:p-8"
-    >
+    <form action="/api/downloads" method="POST" className="mx-auto max-w-xl space-y-6 sm:px-6">
       {/* Hidden Fields for No-JS Processing */}
       <input type="hidden" name="preferredLocale" value={locale} />
       <input type="hidden" name="termsVersion" value="2026-10-01" />
       <input type="hidden" name="locationSource" value="city_centroid" />
       <input type="hidden" name="lat" value={centroid.lat} />
       <input type="hidden" name="lng" value={centroid.lng} />
-      <input type="hidden" name="turnstileToken" value="1x00000000000000000000AA" />
+      <input type="hidden" name="turnstileToken" value={token} />
 
       <div>
-        <span className="text-primary font-mono text-xs font-semibold tracking-wider uppercase">
-          {t("step", { n: 1 })}
-        </span>
-        <h2 className="text-display text-text mt-1 text-2xl font-bold sm:text-3xl">{t("s1.title")}</h2>
+        <h1 className="text-display text-text mt-1 text-2xl font-bold sm:text-3xl">{t("s1.title")}</h1>
         <p className="text-text-muted mt-2 text-sm leading-relaxed">{t("s1.lead")}</p>
       </div>
 
@@ -155,7 +150,7 @@ export function DownloadForm({ locale }: DownloadFormProps) {
         </div>
 
         <div className="border-hairline-grid border-t pt-4">
-          <h3 className="text-display text-text text-lg font-bold sm:text-xl">{t("s2.title")}</h3>
+          <h2 className="text-display text-text text-lg font-bold sm:text-xl">{t("s2.title")}</h2>
         </div>
 
         {/* District & City */}
@@ -221,12 +216,17 @@ export function DownloadForm({ locale }: DownloadFormProps) {
         </div>
       </div>
 
-      {/* Submit Button (Exactly One Neon Green Button Per Viewport) */}
+      <TurnstileWidget onToken={setToken} />
       <div className="pt-2">
-        <Button type="submit" variant="primary" size="xl" className="w-full">
+        <Button
+          type="submit"
+          disabled={!token}
+          variant="primary"
+          size="xl"
+          className="w-full whitespace-normal"
+        >
           <Download className="mr-1.5 size-5" />
           <span>{t("s2.cta")}</span>
-          <ArrowRight className="ml-1 size-5" />
         </Button>
       </div>
     </form>

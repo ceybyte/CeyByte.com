@@ -55,7 +55,7 @@ export function AdminTopbar({ onSearch }: AdminTopbarProps) {
 
   return (
     <>
-      <header className="border-hairline bg-surface/90 sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b px-4 backdrop-blur-md">
+      <header className="border-hairline bg-surface sticky top-0 z-30 flex min-h-14 w-full flex-wrap items-center justify-between gap-2 border-b px-4 py-2">
         {/* Left: Brand + Env */}
         <div className="flex items-center gap-3">
           <Link href="/admin" className="flex items-center gap-2">
@@ -66,27 +66,26 @@ export function AdminTopbar({ onSearch }: AdminTopbarProps) {
               ADMIN
             </span>
           </Link>
-          <span className="border-hairline bg-canvas text-text-muted hidden rounded border px-2 py-0.5 font-mono text-[10px] sm:inline-block">
-            PRODUCTION
-          </span>
         </div>
 
         {/* Center: Search */}
-        <div className="flex max-w-md flex-1 items-center px-4">
-          <div className="relative w-full">
+        <div className="order-last flex w-full items-center md:order-none md:max-w-md md:flex-1 md:px-4">
+          <form action="/admin/merchants/" role="search" className="relative w-full">
             <Search className="text-text-muted absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2" />
             <input
               ref={searchInputRef}
               type="search"
+              name="q"
+              aria-label="Search merchants"
               value={searchVal}
               onChange={handleSearchChange}
-              placeholder="Search merchants, articles, releases..."
-              className="border-hairline bg-canvas text-text-primary placeholder:text-text-muted focus:border-azure focus:ring-azure h-8 w-full rounded-md border pr-8 pl-9 text-xs focus:ring-1 focus:outline-none"
+              placeholder="Search merchants"
+              className="border-hairline bg-canvas text-text-primary placeholder:text-text-muted focus:border-azure focus:ring-azure h-11 w-full rounded-md border pr-8 pl-9 text-base focus:ring-1 focus:outline-none md:h-9 md:text-sm"
             />
             <kbd className="border-hairline bg-surface text-text-muted absolute top-1/2 right-2.5 -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px]">
               /
             </kbd>
-          </div>
+          </form>
         </div>
 
         {/* Right: Actions */}

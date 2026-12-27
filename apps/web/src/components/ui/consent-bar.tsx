@@ -48,9 +48,9 @@ export function ConsentBar() {
       role="dialog"
       aria-label="Cookie consent"
       aria-live="polite"
-      className="border-hairline-grid bg-surface/95 motion-safe:animate-in motion-safe:slide-in-from-bottom-2 fixed right-0 bottom-0 left-0 z-50 border-t backdrop-blur-sm motion-safe:duration-300"
+      className="bg-surface px-5 sm:px-8 lg:px-12"
     >
-      <div className="mx-auto flex max-w-[--content-max] flex-col gap-3 px-[--gutter] py-4 sm:flex-row sm:items-center sm:gap-6">
+      <div className="mx-auto flex max-w-[1344px] flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-6">
         <p className="text-muted flex-1 text-sm">
           {t("body")}{" "}
           <Link href="/legal/cookies" className="text-azure-text underline-offset-4 hover:underline">
@@ -58,10 +58,10 @@ export function ConsentBar() {
           </Link>
         </p>
         <div className="flex shrink-0 gap-2">
-          <Button variant="secondary" size="sm" onClick={decline}>
+          <Button variant="secondary" size="md" onClick={decline}>
             {t("decline")}
           </Button>
-          <Button variant="primary" size="sm" onClick={accept}>
+          <Button variant="primary" size="md" onClick={accept}>
             {t("accept")}
           </Button>
         </div>

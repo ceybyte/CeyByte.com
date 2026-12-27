@@ -25,13 +25,18 @@ export function MobileNav({ navLinks }: { navLinks: readonly NavLink[] }) {
   return (
     <Drawer open={open} onOpenChange={setOpen} direction="right">
       <DrawerTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t("openMenu")} className="md:hidden">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("openMenu")}
+          className="xl:hidden [html:not([lang=en])_&]:max-2xl:inline-flex"
+        >
           <Menu strokeWidth={1.5} />
         </Button>
       </DrawerTrigger>
 
       <DrawerPortal>
-        <DrawerContent className="bg-surface border-hairline fixed top-0 right-0 bottom-0 z-50 flex w-72 flex-col border-l outline-none">
+        <DrawerContent className="bg-surface border-hairline fixed top-0 right-0 bottom-0 z-50 flex w-72 flex-col overflow-y-auto border-l outline-none">
           {/* Header */}
           <div className="border-hairline-grid flex h-[--header-h] items-center justify-between border-b px-5">
             <Logo size="sm" />

@@ -659,3 +659,22 @@
   border-bottom: 2px solid var(--kbd-edge, #050505);
   border-radius: 4px;
 }
+
+@media (max-width: 48rem) {
+  :where(form, [role="dialog"])
+    :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea, [role="combobox"]) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    font-size: 1rem;
+    scroll-margin-block: 5rem;
+  }
+  :where(form, [role="dialog"]) :is(label, [role="alert"]) {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  form button[type="submit"] {
+    min-height: 48px;
+    white-space: normal;
+  }
+}

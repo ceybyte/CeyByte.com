@@ -24,8 +24,8 @@ export default async function DashboardPage({ params }: Props) {
         statusPrivate: t("status.private"),
         statusHidden: t("status.hidden"),
         statusHiddenBody: t("status.hiddenBody"),
-        supporter: t("supporter"),
-        updateAvailable: t("update.available"),
+        supporter: t.raw("supporter"),
+        updateAvailable: t.raw("update.available"),
         updateCta: t("update.cta"),
       }}
     />

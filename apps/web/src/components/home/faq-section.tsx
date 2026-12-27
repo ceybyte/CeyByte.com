@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Crosshair } from "@/components/brand/crosshair";
+
 import { Reveal } from "@/components/motion/reveal";
 import { JsonLd, faqSchema } from "@/lib/json-ld";
 
@@ -18,22 +18,13 @@ export function FaqSection() {
   ];
 
   return (
-    <section className="border-hairline bg-surface/20 relative border-b py-20 sm:py-28">
-      {/* Structural Crosshairs */}
-      <Crosshair className="top-0 left-0 -translate-x-1/2 -translate-y-1/2" />
-      <Crosshair className="top-0 right-0 translate-x-1/2 -translate-y-1/2" />
-      <Crosshair className="bottom-0 left-0 -translate-x-1/2 translate-y-1/2" />
-      <Crosshair className="right-0 bottom-0 translate-x-1/2 translate-y-1/2" />
-
+    <section className="bg-surface relative py-20 sm:py-28">
       {/* SEO Schema.org FAQPage Rich Snippet */}
       <JsonLd schema={faqSchema(faqItems)} />
 
       <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="mx-auto mb-14 max-w-2xl text-center">
-            <span className="text-azure mb-3 block font-mono text-xs font-semibold tracking-wider uppercase">
-              FREQUENTLY ASKED QUESTIONS
-            </span>
+          <div className="mb-10">
             <h2 className="text-display text-text text-3xl font-bold tracking-tight sm:text-4xl">
               {t("title")}
             </h2>
@@ -41,10 +32,10 @@ export function FaqSection() {
         </Reveal>
 
         <Reveal delay={0.1}>
-          <div className="border-hairline bg-surface rounded-lg border p-6 sm:p-8">
+          <div className="w-full">
             <Accordion type="single" collapsible className="w-full">
               {faqItems.map((item) => (
-                <AccordionItem key={item.id} value={item.id} className="border-hairline/80 border-b py-2">
+                <AccordionItem key={item.id} value={item.id} className="border-0 py-2">
                   <AccordionTrigger className="text-text hover:text-azure-text py-4 text-base font-semibold transition-colors hover:no-underline sm:text-lg">
                     {item.q}
                   </AccordionTrigger>

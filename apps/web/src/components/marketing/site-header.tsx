@@ -35,10 +35,10 @@ export function SiteHeader() {
 
   return (
     <header
-      className="border-hairline-grid bg-surface/80 sticky top-0 z-40 h-[--header-h] w-full border-b backdrop-blur-md"
+      className="border-hairline-grid bg-surface sticky top-0 z-40 min-h-16 w-full"
       aria-label="Site header"
     >
-      <div className="mx-auto flex h-full max-w-[--content-max] items-center gap-4 px-[--gutter]">
+      <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-5 sm:px-8 lg:px-12">
         {/* Logo */}
         <Link
           href="/"
@@ -50,7 +50,7 @@ export function SiteHeader() {
         {/* Desktop nav */}
         <nav
           aria-label={t("ariaLabel")}
-          className="hidden md:flex md:flex-1 md:items-center md:gap-1 md:pl-4 lg:gap-2"
+          className="hidden flex-1 items-center gap-1 xl:flex [html:not([lang=en])_&]:max-2xl:hidden"
         >
           {navLinks.map(({ href, label }) => {
             const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -58,9 +58,9 @@ export function SiteHeader() {
               <Link
                 key={href}
                 href={href}
-                className={`relative rounded-lg px-3 py-1.5 text-sm transition-all duration-[--dur-hover] ${
+                className={`relative px-2 py-2 text-sm transition-all duration-[--dur-hover] ${
                   isActive
-                    ? "text-text bg-surface-elevated/70 font-semibold"
+                    ? "text-text font-semibold"
                     : "text-muted hover:text-text hover:bg-surface-elevated/40"
                 }`}
               >
@@ -86,7 +86,7 @@ export function SiteHeader() {
                 variant="secondary"
                 size="sm"
                 asChild
-                className="hidden items-center gap-1.5 md:inline-flex"
+                className="hidden items-center gap-1.5 xl:inline-flex [html:not([lang=en])_&]:max-2xl:hidden"
               >
                 <Link href="/dashboard">
                   <LayoutDashboard className="size-3.5" />
@@ -94,7 +94,12 @@ export function SiteHeader() {
                 </Link>
               </Button>
             ) : (
-              <Button variant="ghost" size="sm" asChild className="hidden md:inline-flex">
+              <Button
+                variant="ghost"
+                size="sm"
+                asChild
+                className="hidden xl:inline-flex [html:not([lang=en])_&]:max-2xl:hidden"
+              >
                 <Link href="/login">
                   <span>{t("signIn")}</span>
                 </Link>
@@ -106,7 +111,7 @@ export function SiteHeader() {
             variant="primary"
             size="sm"
             id="header-download-cta"
-            className="hidden md:inline-flex"
+            className="hidden xl:inline-flex [html:not([lang=en])_&]:max-2xl:hidden"
             asChild
           >
             <a

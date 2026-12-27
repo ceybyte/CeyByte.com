@@ -1,5 +1,6 @@
 "use client";
 
+import { release } from "@/lib/constants";
 import React from "react";
 import { useSearchParams } from "next/navigation";
 import { WhatNextView } from "@/components/gate/what-next-view";
@@ -18,10 +19,10 @@ export function DownloadView({ locale }: { locale: string }) {
             downloadUrl: `/api/download/latest${ref ? `?ref=${encodeURIComponent(ref)}` : ""}`,
             claimToken: "",
             release: {
-              version: "1.3.0",
-              exe_name: "CBPOSSetup-1.3.0.exe",
-              exe_size: 52428800,
-              exe_sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              version: release.version,
+              exe_name: `CBPOSSetup-${release.version}.exe`,
+              exe_size: release.exe_size,
+              exe_sha256: release.sha256,
             },
           }}
         />

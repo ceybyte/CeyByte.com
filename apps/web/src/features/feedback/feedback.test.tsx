@@ -1,4 +1,6 @@
 import { describe, expect, test, mock } from "bun:test";
+import { NextIntlClientProvider } from "next-intl";
+import en from "../../../../../messages/en.json";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { FeedbackBoard } from "./components/FeedbackBoard";
@@ -115,7 +117,11 @@ describe("Feedback Tracker UI Components (S07, S08, F-07)", () => {
   });
 
   test("FeedbackSubmitForm renders type option cards, inputs, and cbpos_logs.txt help text", () => {
-    const html = renderToString(<FeedbackSubmitForm locale="en" initialType="bug" />);
+    const html = renderToString(
+      <NextIntlClientProvider locale="en" timeZone="Asia/Colombo" messages={en}>
+        <FeedbackSubmitForm locale="en" initialType="bug" />
+      </NextIntlClientProvider>,
+    );
     expect(html).toContain("Tell us what happened");
     expect(html).toContain("Something isn&#x27;t working");
     expect(html).toContain("I&#x27;d like something new");

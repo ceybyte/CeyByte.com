@@ -46,6 +46,11 @@ export const releasesRoutes = new Hono<AppEnv>()
 
     // Fallback constant embedded in Worker bundle
     if (!release) {
+      const previous = await c.env.DB.prepare(
+        "SELECT id FROM releases WHERE channel='stable' LIMIT 1",
+      ).first();
+      if (previous || c.env.ENVIRONMENT === "production")
+        return c.json({ ok: false, error: { code: "RELEASE_UNAVAILABLE" } }, 503);
       release = FALLBACK_RELEASE;
     }
 
@@ -79,24 +84,22 @@ export const releasesRoutes = new Hono<AppEnv>()
   .get("/download/latest", async (c) => {
     const ref = c.req.query("ref");
 
-    // Resolve latest release info
-    let release = (await c.env.CACHE_KV.get("release:latest", "json")) as {
-      id?: string;
-      download_url?: string;
-    } | null;
-
+    // Validate the redirect against D1, even while edge caches still hold a withdrawn release.
+    const release = await c.env.DB.prepare(
+      "SELECT id, exe_url AS download_url FROM releases WHERE channel='stable' AND is_latest=1 AND is_yanked=0 LIMIT 1",
+    ).first<{ id: string; download_url: string }>();
     if (!release?.download_url) {
-      const d1Row = await c.env.DB.prepare(
-        "SELECT id, exe_url as download_url FROM releases WHERE channel = 'stable' AND is_latest = 1 AND is_yanked = 0 LIMIT 1",
-      ).first<{ id: string; download_url: string }>();
-
-      if (d1Row?.download_url) {
-        release = d1Row;
+      // Match the metadata endpoint for an unseeded development or preview database.
+      if (!release && c.env.ENVIRONMENT !== "production") {
+        const previous = await c.env.DB.prepare(
+          "SELECT id FROM releases WHERE channel='stable' LIMIT 1",
+        ).first();
+        if (!previous) return c.redirect(FALLBACK_RELEASE.download_url, 302);
       }
+      return c.json({ ok: false, error: { code: "RELEASE_UNAVAILABLE" } }, 503);
     }
-
-    const downloadUrl = release?.download_url || FALLBACK_RELEASE.download_url;
-    const releaseId = release?.id || FALLBACK_RELEASE.id;
+    const downloadUrl = release.download_url;
+    const releaseId = release.id;
 
     // Asynchronously log the download event (02-TRD §7.3 step 2)
     c.executionCtx.waitUntil(

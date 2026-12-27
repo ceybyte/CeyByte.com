@@ -2,6 +2,7 @@ import {
   BUSINESS_CATEGORIES,
   DISTRICTS,
   LOCALES,
+  LOCATION_SOURCES,
   SRI_LANKA_BOUNDS,
   type BusinessCategory,
   type District,
@@ -42,6 +43,7 @@ const UpdateListingSchema = z.object({
     .min(1, { message: "errors.required" })
     .max(100, { message: "errors.too_long" })
     .optional(),
+  locationSource: z.enum(LOCATION_SOURCES).optional(),
   lat: z.number().min(SRI_LANKA_BOUNDS.minLat).max(SRI_LANKA_BOUNDS.maxLat).optional(),
   lng: z.number().min(SRI_LANKA_BOUNDS.minLng).max(SRI_LANKA_BOUNDS.maxLng).optional(),
   whatsapp: z
@@ -147,6 +149,7 @@ export const meRoutes = new Hono<AppEnv>()
         category: (data.category as BusinessCategory) ?? merchant.category,
         district: (data.district as District) ?? merchant.district,
         city: data.city ?? merchant.city,
+        locationSource: data.locationSource ?? merchant.locationSource,
         lat: data.lat ?? merchant.lat,
         lng: data.lng ?? merchant.lng,
         whatsapp: normalizedWhatsapp,

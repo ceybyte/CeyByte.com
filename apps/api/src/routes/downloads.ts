@@ -260,7 +260,20 @@ export const downloadsRoutes = new Hono<AppEnv>()
     });
 
     // Resolve release metadata for response
-    const release = (await c.env.CACHE_KV.get("release:latest", "json")) ?? null;
+    const latest = await c.env.CACHE_KV.get<{
+      version: string;
+      sha256: string;
+      size?: number;
+      exe_size?: number;
+    }>("release:latest", "json");
+    const release = latest
+      ? {
+          version: latest.version,
+          exe_name: `CBPOSSetup-${latest.version}.exe`,
+          exe_size: latest.exe_size ?? latest.size,
+          exe_sha256: latest.sha256,
+        }
+      : null;
 
     const downloadUrl = `/api/download/latest?ref=${publicId}`;
 

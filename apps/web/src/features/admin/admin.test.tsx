@@ -40,12 +40,12 @@ describe("Admin Console UI (S14, F-08 M1)", () => {
     expect(html).toContain("Audit");
   });
 
-  test("AdminTopbar renders search input with '/' keycap and environment", () => {
+  test("AdminTopbar renders search input with '/' keycap and merchant search destination", () => {
     const html = renderToString(<AdminTopbar />);
     expect(html).toContain("CB");
     expect(html).toContain("ADMIN");
-    expect(html).toContain("PRODUCTION");
-    expect(html).toContain("Search merchants, articles, releases...");
+    expect(html).toContain('action="/admin/merchants/"');
+    expect(html).toContain("Search merchants");
     expect(html).toContain("/");
   });
 

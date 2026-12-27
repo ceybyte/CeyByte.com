@@ -8,7 +8,9 @@ import { MerchantDrawer } from "@/features/admin/components/merchant-drawer";
 export default function AdminMerchantsPage() {
   const [merchants, setMerchants] = useState<AdminMerchant[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() =>
+    typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("q") ?? ""),
+  );
   const [district, setDistrict] = useState("all");
   const [status, setStatus] = useState("all");
   const [selectedMerchant, setSelectedMerchant] = useState<AdminMerchant | null>(null);

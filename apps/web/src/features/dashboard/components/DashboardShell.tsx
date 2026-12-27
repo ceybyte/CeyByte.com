@@ -43,10 +43,12 @@ export function DashboardShell({ locale, children, copy }: DashboardShellProps) 
   const { data: session, isPending: sessionPending } = authClient.useSession();
   const [listing, setListing] = useState<MerchantListing | null>(null);
   const [latestRelease, setLatestRelease] = useState<LatestRelease | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loadingListing, setLoadingListing] = useState(true);
 
   const loadListing = useCallback(async () => {
     try {
+      setLoadFailed(false);
       setLoadingListing(true);
       const res = await fetchDashboardListing();
       setListing(res.listing);
@@ -54,7 +56,7 @@ export function DashboardShell({ locale, children, copy }: DashboardShellProps) 
     } catch (err: unknown) {
       if (err instanceof Error && err.message === "UNAUTHENTICATED") {
         router.push(`/${locale}/login`);
-      }
+      } else setLoadFailed(true);
     } finally {
       setLoadingListing(false);
     }
@@ -71,6 +73,15 @@ export function DashboardShell({ locale, children, copy }: DashboardShellProps) 
     }
   }, [session, sessionPending, locale, router, loadListing]);
 
+  if (loadFailed)
+    return (
+      <p className="p-6" role="alert">
+        Couldn’t load your shop.{" "}
+        <button className="underline" onClick={loadListing}>
+          Try again
+        </button>
+      </p>
+    );
   if (sessionPending || loadingListing) {
     return (
       <div className="bg-canvas flex min-h-[calc(100vh-var(--header-h))] items-center justify-center">
@@ -86,7 +97,7 @@ export function DashboardShell({ locale, children, copy }: DashboardShellProps) 
     <div className="bg-canvas flex min-h-[calc(100vh-var(--header-h))] flex-col md:flex-row">
       <DashboardNav locale={locale} listing={listing} />
 
-      <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+      <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
         <DashboardContext.Provider
           value={{
             listing,

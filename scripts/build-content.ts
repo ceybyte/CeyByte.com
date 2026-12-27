@@ -3,6 +3,7 @@
 // Extracts categories, docs articles, blog posts, and releases from D1 (or fallback fixtures).
 // Emits static json into apps/web/.content/{categories,docs,blog,releases}.json for the build pipeline (02-TRD §6).
 
+import stable from "../packages/shared/src/stable.json";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,7 +34,12 @@ if (args.has("--if-missing")) {
   }
 }
 
-const target = args.has("--remote") ? "production" : args.has("--preview") ? "preview" : "local";
+const target =
+  args.has("--remote") || process.env.CBPOS_REMOTE_BUILD === "1"
+    ? "production"
+    : args.has("--preview")
+      ? "preview"
+      : "local";
 const db = target === "preview" ? "cbpos-db-preview" : "cbpos-db";
 const flags = { local: ["--local"], preview: ["--remote", "--env", "preview"], production: ["--remote"] }[
   target
@@ -138,6 +144,25 @@ async function run() {
     }
   }
 
+  // Versioned product guides supplement the CMS. Prefer an existing localized post.
+  for (const slug of ["recover-an-unfinished-bill", "daily-price-board", "expiry-order-at-checkout"]) {
+    if (blogPool.some((post) => post.locale === "en" && post.slug === slug)) continue;
+    const article = readFileSync(resolve(ROOT_DIR, "content/blog", slug + ".md"), "utf8");
+    const [heading, ...paragraphs] = article.trim().split("\n\n");
+    blogPool.push({
+      id: "guide-" + slug,
+      translation_key: slug,
+      locale: "en",
+      slug,
+      title: heading!.replace(/^# /, ""),
+      excerpt: paragraphs[0],
+      body_md: paragraphs.join("\n\n"),
+      tags: ["releases"],
+      status: "published",
+      published_at: Date.UTC(2026, 11, 27),
+    });
+  }
+
   // Filter out any future scheduled posts if using fixtures in production
   const filteredBlog =
     target === "production"
@@ -212,12 +237,17 @@ async function run() {
 
   // 4. Releases
   const releasesQuery =
-    "SELECT id, version, channel, release_date, exe_url as download_url, notes_md as changelog, min_os as min_version, exe_sha256 as sha256, is_latest, is_yanked, published_at FROM releases WHERE is_yanked = 0 ORDER BY published_at DESC;";
-  const rawReleases = await queryD1(releasesQuery);
-  const releases: unknown[] =
-    rawReleases && rawReleases.length > 0 ? rawReleases : (fallbackData?.releases ?? []);
+    "SELECT id, version, channel, release_date, exe_url as download_url, notes_md as changelog, min_version, exe_size, exe_sha256 as sha256, is_latest, is_yanked, published_at FROM releases WHERE is_yanked = 0 ORDER BY published_at DESC;";
+  const rawReleases = await queryD1<typeof stable>(releasesQuery);
+  const current = rawReleases?.find((r) => r.channel === "stable" && r.is_latest && !r.is_yanked);
+  if (
+    target === "production" &&
+    (!current || !/^[a-f0-9]{64}$/.test(current.sha256) || !/^\d+\.\d+\.\d+$/.test(current.version))
+  ) {
+    throw new Error("Missing production stable release. Sync releases before deployment.");
+  }
+  const releases = current && current.version !== "0.0.0-dev" ? rawReleases : [stable];
 
-  // Write content files
   writeFileSync(resolve(CONTENT_DIR, "categories.json"), JSON.stringify(categories, null, 2) + "\n");
   writeFileSync(resolve(CONTENT_DIR, "docs.json"), JSON.stringify(docs, null, 2) + "\n");
   writeFileSync(resolve(CONTENT_DIR, "blog.json"), JSON.stringify(blog, null, 2) + "\n");
