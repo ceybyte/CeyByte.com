@@ -76,11 +76,13 @@ export default async function BlogPostPage({
     headline: post.title,
     description: post.excerpt,
     datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
-    author: {
-      "@type": "Organization",
-      name: "Ceylon Byte",
-      url: "https://ceybyte.com",
-    },
+    author: post.author
+      ? { "@type": "Person", name: post.author.name, url: post.author.url }
+      : {
+          "@type": "Organization",
+          name: "Ceylon Byte",
+          url: "https://ceybyte.com",
+        },
     publisher: {
       "@type": "Organization",
       name: "Ceylon Byte",
@@ -151,6 +153,14 @@ export default async function BlogPostPage({
             {post.title}
           </h1>
 
+          {post.author && (
+            <p className="text-sm">
+              By{" "}
+              <a href={post.author.url} className="text-azure-text underline underline-offset-4">
+                {post.author.name}
+              </a>
+            </p>
+          )}
           {/* Excerpt */}
           <p className="text-muted text-lg leading-relaxed font-normal md:text-xl">{post.excerpt}</p>
         </header>

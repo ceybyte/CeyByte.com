@@ -145,7 +145,23 @@ async function run() {
   }
 
   // Versioned product guides supplement the CMS. Prefer an existing localized post.
-  for (const slug of ["recover-an-unfinished-bill", "daily-price-board", "expiry-order-at-checkout"]) {
+  const articles = [
+    {
+      slug: "why-i-built-cb-pos",
+      tags: ["stories"],
+      author: { name: "Akash Hasendra", url: "https://github.com/HMAHD" },
+      hour: 17,
+    },
+    { slug: "close-a-cash-drawer", tags: ["guides"], hour: 16 },
+    { slug: "buy-by-the-carton-sell-by-the-piece", tags: ["guides"], hour: 16 },
+    ...["recover-an-unfinished-bill", "daily-price-board", "expiry-order-at-checkout"].map((slug) => ({
+      slug,
+      tags: ["guides", "releases"],
+      hour: 0,
+    })),
+  ];
+  for (const articleInfo of articles) {
+    const { slug, tags, hour } = articleInfo;
     if (blogPool.some((post) => post.locale === "en" && post.slug === slug)) continue;
     const article = readFileSync(resolve(ROOT_DIR, "content/blog", slug + ".md"), "utf8");
     const [heading, ...paragraphs] = article.trim().split("\n\n");
@@ -156,10 +172,11 @@ async function run() {
       slug,
       title: heading!.replace(/^# /, ""),
       excerpt: paragraphs[0],
-      body_md: paragraphs.join("\n\n"),
-      tags: ["releases"],
+      body_md: paragraphs.slice(1).join("\n\n"),
+      author: "author" in articleInfo ? articleInfo.author : undefined,
+      tags,
       status: "published",
-      published_at: Date.UTC(2026, 11, 27),
+      published_at: Date.UTC(2026, 11, 27, hour),
     });
   }
 
@@ -207,6 +224,7 @@ async function run() {
       locale,
       slug: raw.slug,
       title: raw.title,
+      author: raw.author,
       excerpt: raw.excerpt,
       bodyMd,
       body_md: bodyMd,
