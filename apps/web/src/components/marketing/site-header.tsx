@@ -23,7 +23,6 @@ export function SiteHeader() {
   const { data: session, isPending: sessionPending } = authClient.useSession();
 
   const navLinks = [
-    { href: "/" as const, label: t("product") },
     { href: "/features" as const, label: t("features") },
     { href: "/map" as const, label: t("map") },
     { href: "/docs" as const, label: t("docs") },
@@ -53,7 +52,7 @@ export function SiteHeader() {
           className="hidden flex-1 items-center gap-1 xl:flex [html:not([lang=en])_&]:max-2xl:hidden"
         >
           {navLinks.map(({ href, label }) => {
-            const isActive = href === "/" ? pathname === "/" : pathname.startsWith(href);
+            const isActive = pathname === href || pathname.startsWith(href + "/");
             return (
               <Link
                 key={href}
