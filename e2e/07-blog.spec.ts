@@ -92,34 +92,15 @@ test.describe.serial("S10 Blog Engine & Admin Authoring (Phase 13 / AC-10.1 - AC
     await expect(page.getByRole("link", { name: /X \(Twitter\)|Twitter/i }).first()).toBeVisible();
   });
 
-  test("AC-10.3: Missing translation renders English fallback with 'Also in English' banner", async ({
-    page,
-  }) => {
-    // This post only exists in English
-    const res = await page.goto("/si/blog/how-cb-pos-works-out-vat-and-sscl-from-mrp");
-    expect(res?.status()).toBe(200);
-
-    // Warning banner informs user article is in English
-    await expect(page.getByRole("note", { name: "ඉංග්‍රීසි බසින්ද ඇත" })).toBeVisible();
-    await expect(page.getByText(/මෙම ලිපිය දැනට ඉංග්‍රීසි භාෂාවෙන් පමණක් ලබා ගත හැක/i).first()).toBeVisible();
-
-    // English article title and content render underneath
-    await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(
-      "How CB POS Works Out VAT and SSCL from MRP",
-    );
-    await expect(page.getByText("Rs. 975.00").first()).toBeVisible();
-
-    // Check Sinhala blog index for "Also available in English" section
-    await page.goto("/si/blog");
-    await expect(page.getByRole("heading", { name: "ඉංග්‍රීසි බසින්ද ඇත" }).first()).toBeVisible();
-    await expect(
-      page
-        .locator("article:has-text('How CB POS Works Out VAT and SSCL from MRP')")
-        .locator("span:has-text('EN')")
-        .first(),
-    ).toBeVisible();
+  test("AC-10.3: Sinhala and Tamil tax articles use their own title and content", async ({ page }) => {
+    for (const locale of ["si", "ta"]) {
+      await page.goto("/" + locale + "/blog/how-cb-pos-works-out-vat-and-sscl-from-mrp/");
+      const script = locale === "si" ? /[඀-෿]/ : /[஀-௿]/;
+      await expect(page.locator("article h1")).toHaveText(script);
+      await expect(page.locator(".prose-ceybyte")).toContainText(script);
+      await expect(page.locator("article img[src^='/pos/" + locale + "-']")).toBeVisible();
+    }
   });
-
   test("AC-10.4: Admin authoring portal, split-pane editor, and media presign security", async ({
     page,
     request,
@@ -219,4 +200,28 @@ test.describe.serial("S10 Blog Engine & Admin Authoring (Phase 13 / AC-10.1 - AC
     expect(xmlSi).toContain("<channel>");
     expect(xmlSi).toContain("බ්ලොග් අඩවිය");
   });
+});
+
+test("desktop navigation stays in the header when switching languages", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/en/blog/");
+  const header = page.locator('header[aria-label="Site header"]');
+  for (const [lang, title] of [
+    ["si", "සිංහල"],
+    ["ta", "தமிழ்"],
+    ["en", "English"],
+  ] as const) {
+    await header.locator('button[title="' + title + '"]').click();
+    await expect(page).toHaveURL(new RegExp("/" + lang + "/blog/?$"));
+    await expect(header.locator("nav a:visible")).toHaveCount(7);
+    await expect(header.locator("#header-download-cta")).toBeVisible();
+    await expect(header.locator('button[aria-haspopup="dialog"]')).toBeHidden();
+    expect(await header.evaluate((h) => h.scrollWidth <= h.clientWidth)).toBe(true);
+    await page.evaluate(() => document.fonts.ready);
+    expect(
+      await header
+        .locator("nav a:visible")
+        .evaluateAll((links) => new Set(links.map((link) => link.getBoundingClientRect().top)).size),
+    ).toBe(1);
+  }
 });

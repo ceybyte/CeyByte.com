@@ -7,11 +7,18 @@ import type { BlogPost } from "../types";
 export interface PostCardProps {
   post: BlogPost;
   locale: string;
+  tagLabel?: string;
   readingTimeLabel?: string;
   isAlsoInEnglish?: boolean;
 }
 
-export function PostCard({ post, locale, readingTimeLabel, isAlsoInEnglish = false }: PostCardProps) {
+export function PostCard({
+  post,
+  locale,
+  tagLabel,
+  readingTimeLabel,
+  isAlsoInEnglish = false,
+}: PostCardProps) {
   const postUrl = `/${locale}/blog/${post.slug}`;
   const dateFormatted = post.publishedAt
     ? new Date(post.publishedAt).toLocaleDateString(
@@ -33,7 +40,9 @@ export function PostCard({ post, locale, readingTimeLabel, isAlsoInEnglish = fal
         {/* Meta Strip */}
         <div className="text-muted flex items-center justify-between text-sm">
           <div className="flex flex-wrap items-center gap-1.5">
-            {post.tags[0] && <span className="text-azure-text font-semibold capitalize">{post.tags[0]}</span>}
+            {post.tags[0] && (
+              <span className="text-azure-text font-semibold capitalize">{tagLabel ?? post.tags[0]}</span>
+            )}
             {isAlsoInEnglish && <span className="text-azure-text text-sm font-semibold">EN</span>}
           </div>
           <span className="text-muted">{timeLabel}</span>

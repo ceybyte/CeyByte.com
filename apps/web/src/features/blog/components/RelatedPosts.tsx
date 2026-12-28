@@ -6,6 +6,7 @@ export interface RelatedPostsProps {
   posts: BlogPost[];
   locale: string;
   title?: string;
+  tagLabels?: Record<string, string>;
   readingTimeFormat?: (minutes: number) => string;
 }
 
@@ -14,6 +15,7 @@ export function RelatedPosts({
   locale,
   title = "Related posts",
   readingTimeFormat,
+  tagLabels,
 }: RelatedPostsProps) {
   if (!posts || posts.length === 0) return null;
 
@@ -23,6 +25,7 @@ export function RelatedPosts({
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {posts.map((post) => (
           <PostCard
+            tagLabel={tagLabels?.[post.tags[0] ?? ""]}
             key={post.id}
             post={post}
             locale={locale}

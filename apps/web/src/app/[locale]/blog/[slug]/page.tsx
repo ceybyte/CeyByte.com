@@ -68,6 +68,13 @@ export default async function BlogPostPage({
       )
     : "";
 
+  const tagLabels: Record<string, string> = {
+    guides: t("tags.guides"),
+    hardware: t("tags.hardware"),
+    tax: t("tags.tax"),
+    releases: t("tags.releases"),
+    stories: t("tags.stories"),
+  };
   const related = getRelatedPosts(post.slug, post.tags, locale, 3);
   const body = post.html.replace(/^\s*<h1\b[^>]*>[\s\S]*?<\/h1>/i, "");
   const split = body.match(/^\s*(?:<h2\b[^>]*>[\s\S]*?<\/h2>\s*)?<p\b[^>]*>[\s\S]*?<\/p>/i)?.[0].length ?? 0;
@@ -130,7 +137,7 @@ export default async function BlogPostPage({
                   <Tag className="text-azure-text h-3.5 w-3.5" />
                   {post.tags.map((tag) => (
                     <span key={tag} className="text-azure-text font-semibold capitalize">
-                      {tag}
+                      {tagLabels[tag] ?? tag}
                     </span>
                   ))}
                 </div>
@@ -150,13 +157,13 @@ export default async function BlogPostPage({
             </div>
 
             {/* Title */}
-            <h1 className="text-foreground text-3xl leading-[1.15] font-extrabold tracking-tight md:text-5xl">
+            <h1 className="text-foreground text-3xl leading-tight font-extrabold tracking-tight [overflow-wrap:anywhere] md:text-5xl">
               {post.title}
             </h1>
 
             {post.author && (
               <p className="text-sm">
-                By{" "}
+                {locale === "si" ? "රචනය" : locale === "ta" ? "எழுதியவர்" : "By"}{" "}
                 <a href={post.author.url} className="text-azure-text underline underline-offset-4">
                   {post.author.name}
                 </a>
@@ -186,6 +193,7 @@ export default async function BlogPostPage({
         </div>
         {/* Related Posts */}
         <RelatedPosts
+          tagLabels={tagLabels}
           posts={related}
           locale={locale}
           title={t("related")}
