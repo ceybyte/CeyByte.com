@@ -5,9 +5,30 @@ import React, { useContext, useState } from "react";
 import Link from "next/link";
 import { RefreshCw, Layers } from "lucide-react";
 import { syncReleases, triggerRebuild } from "@/features/admin/api";
+import { fetchDonationSummary } from "@/features/donations/api";
+import { fetchFeedbackList } from "@/features/feedback/api";
 import { toast } from "sonner";
 
 export default function AdminOverviewPage() {
+  const [community, setCommunity] = useState<number[] | null>(null);
+  React.useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetchDonationSummary().then((d) => d.monthlyTotalCents / 100),
+      ...["planned", "in_progress", "shipped"].map((status) =>
+        fetchFeedbackList({ status, pageSize: 1 }).then((r) => r.total),
+      ),
+    ])
+      .then((values) => {
+        if (active) setCommunity(values);
+      })
+      .catch(() => {
+        if (active) setCommunity([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const overview = useContext(AdminOverviewContext);
   const data = overview?.data;
   const [syncing, setSyncing] = useState(false);
@@ -98,6 +119,25 @@ export default function AdminOverviewPage() {
             </div>
           </section>
           <section>
+            <h2 className="mb-4 text-xl font-semibold">Community</h2>
+            {community === null ? (
+              <p>Loading totals…</p>
+            ) : community.length === 0 ? (
+              <p>Community totals unavailable.</p>
+            ) : (
+              <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+                {["Approved this month (Rs.)", "Public tickets planned", "In progress", "Shipped"].map(
+                  (label, i) => (
+                    <div key={label}>
+                      <dt className="text-muted text-sm">{label}</dt>
+                      <dd className="mt-1 text-xl tabular-nums">{community[i]?.toLocaleString("en-LK")}</dd>
+                    </div>
+                  ),
+                )}
+              </dl>
+            )}
+          </section>
+          <section>
             <h2 className="mb-5 text-xl font-semibold">Shop activity</h2>
             <dl className="grid gap-6 sm:grid-cols-3">
               {(
@@ -116,6 +156,8 @@ export default function AdminOverviewPage() {
             <div className="text-azure-text mt-8 flex flex-wrap gap-6">
               <Link href="/admin/merchants">Manage shops</Link>
               <Link href="/admin/releases">Review releases</Link>
+              <Link href="/admin/docs">Edit help articles</Link>
+              <Link href="/en/feedback">Public roadmap</Link>
             </div>
           </section>
         </div>
