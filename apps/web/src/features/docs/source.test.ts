@@ -10,13 +10,13 @@ import {
 } from "./source";
 
 describe("Docs Source", () => {
-  test("getCategories returns the 10 docs categories in sort order", () => {
+  test("getCategories returns seed and manual categories in sort order", () => {
     const cats = getCategories("en");
-    expect(cats.length).toBe(10);
+    expect(cats.length).toBe(15);
     expect(cats[0]!.slug).toBe("getting-started");
     expect(cats[1]!.slug).toBe("cashiering");
     expect(cats[3]!.slug).toBe("tax");
-    expect(cats[cats.length - 1]!.slug).toBe("release-notes");
+    expect(cats.map(c=>c.slug)).toContain("release-notes");for(const lang of ["en","si","ta"])expect(getArticle("warranty","warranty-claims",lang)?.locale).toBe(lang);
   });
 
   test("getCategoryBySlug resolves category by slug with localized title", () => {

@@ -63,7 +63,7 @@ export function HubCategories({ categories, articles, locale }: HubCategoriesPro
           const categoryArticles = articles.filter((a) => a.categorySlug === cat.slug);
           const articleCount = categoryArticles.length;
           const firstArticle = categoryArticles[0];
-          const href = firstArticle
+          const href = cat.slug==="release-notes"?`/${locale}/releases`:firstArticle
             ? `/${locale}/docs/${cat.slug}/${firstArticle.slug}`
             : `/${locale}/docs/${cat.slug}`;
 
@@ -97,7 +97,7 @@ export function HubCategories({ categories, articles, locale }: HubCategoriesPro
 
               <div className="mt-4 flex items-center justify-between border-t border-hairline/60 pt-2 text-[11px] font-mono text-text-muted">
                 <span>
-                  {articleCount} {articleCount === 1 ? "guide" : "guides"}
+                  {cat.slug==="release-notes"?"CB POS":articleCount+" "+(locale==="si"?"මාර්ගෝපදේශ":locale==="ta"?"வழிகாட்டிகள்":articleCount===1?"guide":"guides")}
                 </span>
                 <span className="text-azure opacity-0 transition-opacity group-hover:opacity-100">
                   →
