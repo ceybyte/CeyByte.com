@@ -125,6 +125,7 @@ async function run() {
     slug: string;
     locale: string;
     category_slug: string;
+    body_md: string;
   }>;
   for (const chapter of manual) {
     if (!docs.some((d) => d.locale === chapter.locale && d.slug === chapter.slug)) docs.push(chapter);
@@ -160,6 +161,55 @@ async function run() {
   }
   const releases = current && current.version !== "0.0.0-dev" ? rawReleases : [stable];
 
+  // Prefer published editorial translations. Only supplement a source that is in this build.
+  type Row = Record<string, unknown> & { locale?: string };
+  type Copy = { title: string; lead: string; body: string; sections?: string[]; screen?: string };
+  function localize(rows: Row[], kind: "docs" | "blog") {
+    for (const locale of ["si", "ta"]) {
+      const translations = JSON.parse(
+        readFileSync(resolve(ROOT_DIR, "content/articles." + locale + ".json"), "utf8"),
+      ) as Record<string, Copy>;
+      for (const original of rows.filter((r) => r.locale === "en")) {
+        const slug = String(original.slug);
+        const copy = translations[slug];
+        if (
+          !copy ||
+          Boolean(copy.screen) !== (kind === "blog") ||
+          rows.some(
+            (r) => r.locale === locale && r.slug === slug && r.category_slug === original.category_slug,
+          )
+        )
+          continue;
+        const body = [copy.body];
+        for (const ref of copy.sections ?? []) {
+          const [chapter, indices] = ref.split(":");
+          const source = manual.find((m) => m.locale === locale && m.slug === chapter);
+          if (!source || !indices) throw new Error("Missing translated guide: " + ref);
+          const parts = source.body_md.split(/^## /m).slice(1);
+          for (const index of indices.split(",")) {
+            const section = parts[Number(index)]?.trim();
+            if (!section) throw new Error("Missing translated section: " + ref);
+            body.push("## " + section);
+          }
+        }
+        rows.push({
+          ...original,
+          id: original.id + "-" + locale,
+          locale,
+          title: copy.title,
+          summary: copy.lead,
+          excerpt: copy.lead,
+          body_md: body.join("\n\n"),
+          cover_image_key: copy.screen,
+          cover_alt: copy.title,
+          seo_title: copy.title,
+          seo_description: copy.lead,
+          reading_minutes: null,
+        });
+      }
+    }
+  }
+  localize(docs, "docs");
   const stableBuild = current && current.version !== "0.0.0-dev" ? current : stable;
   for (const doc of docs) {
     for (const key of ["body_md", "bodyMd", "summary", "title"]) {
@@ -243,6 +293,7 @@ async function run() {
         })
       : blogPool;
 
+  localize(filteredBlog, "blog");
   // Process markdown AST and TOC for each blog post
   const blog = [];
   for (const raw of filteredBlog) {

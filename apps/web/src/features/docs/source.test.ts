@@ -64,15 +64,16 @@ describe("Docs Source", () => {
     expect(article?.bodyMd).not.toContain("[A2]");
   });
 
-  test("getArticle falls back to English when translation does not exist", () => {
-    // smartscreen is only seeded in EN initially
-    const article = getArticle("getting-started", "smartscreen", "si");
-    expect(article).toBeDefined();
-    expect(article?.slug).toBe("smartscreen");
-    expect(article?.isFallback).toBe(true);
-    expect(article?.bodyMd).not.toContain("[A5]");
-  });
-
+  test("every English doc has both localized versions",()=>{
+for(const doc of getArticles("en")){
+for(const locale of ["si","ta"]){
+const article=getArticle(doc.categorySlug,doc.slug,locale);
+expect(article?.locale).toBe(locale);
+expect(article?.isFallback).toBeFalsy();
+expect(article?.bodyMd).toMatch(locale==="si"?/[඀-෿]/:/[஀-௿]/)
+}
+}
+});
   test("getDocsNavigation returns prev and next articles in sequence", () => {
     const nav = getDocsNavigation("getting-started", "smartscreen", "en");
     expect(nav.prev).toBeDefined();

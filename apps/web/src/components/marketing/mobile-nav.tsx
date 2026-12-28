@@ -25,12 +25,7 @@ export function MobileNav({ navLinks }: { navLinks: readonly NavLink[] }) {
   return (
     <Drawer open={open} onOpenChange={setOpen} direction="right">
       <DrawerTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("openMenu")}
-          className="xl:hidden [html:not([lang=en])_&]:max-2xl:inline-flex"
-        >
+        <Button variant="ghost" size="icon" aria-label={t("openMenu")} className="xl:hidden">
           <Menu strokeWidth={1.5} />
         </Button>
       </DrawerTrigger>
@@ -99,7 +94,7 @@ export function MobileNav({ navLinks }: { navLinks: readonly NavLink[] }) {
 
           {/* Bottom: language + download */}
           <div className="border-hairline-grid flex flex-col gap-3 border-t p-4">
-            <LanguageSwitcher />
+            <LanguageSwitcher onSwitch={() => setOpen(false)} />
             <Button variant="primary" size="md" className="w-full" asChild>
               <a
                 href={`/${locale}/download`}

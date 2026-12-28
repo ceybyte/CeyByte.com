@@ -105,6 +105,7 @@ export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: 
         <div className="grid grid-cols-1 gap-x-7 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
           {gridPosts.map((post) => (
             <PostCard
+              tagLabel={tagItems.find((tag) => tag.key === post.tags[0])?.label}
               readingTimeLabel={t("readingTime", { minutes: post.readingMinutes })}
               key={post.id}
               post={post}
@@ -130,6 +131,7 @@ export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: 
           <div className="grid grid-cols-1 gap-x-7 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
             {englishPosts.map((post) => (
               <PostCard
+                tagLabel={tagItems.find((tag) => tag.key === post.tags[0])?.label}
                 readingTimeLabel={t("readingTime", { minutes: post.readingMinutes })}
                 key={post.id}
                 post={post}
