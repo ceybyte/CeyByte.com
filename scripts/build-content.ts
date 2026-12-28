@@ -158,24 +158,18 @@ async function run() {
       : "WHERE status IN ('published', 'draft', 'scheduled')";
   const blogQuery = `SELECT id, translation_key, locale, slug, title, excerpt, body_md, body_hast, toc_json, cover_image_key, cover_alt, og_image_key, tags, status, reading_minutes, seo_title, seo_description, published_at, created_at, updated_at FROM blog_posts ${blogStatusFilter} ORDER BY published_at DESC;`;
   const rawBlog = await queryD1<Record<string, unknown> & { locale?: string }>(blogQuery);
-  const blogPool: Array<Record<string, unknown> & { locale?: string }> =
-    rawBlog && rawBlog.length > 0 ? [...rawBlog] : (fallbackData?.blog ?? []);
-  if (fallbackData?.blog) {
-    const presentLocales = new Set(blogPool.map((b) => b.locale));
-    for (const loc of ["en", "si", "ta"]) {
-      if (!presentLocales.has(loc)) {
-        const missing = fallbackData.blog.filter((b) => b.locale === loc);
-        blogPool.push(...missing);
-      }
-    }
-  }
+  if (target === "production" && rawBlog === null)
+    throw new Error("Cannot read production blog posts from D1");
+  const blogPool: Array<Record<string, unknown> & { locale?: string }> = rawBlog ?? [
+    ...(fallbackData?.blog ?? []),
+  ];
 
-  // Versioned product guides supplement the CMS. Prefer an existing localized post.
+  // Offline development only. A successful CMS query, even an empty list, is authoritative.
+  const founder = { name: "Akash Hasendra", url: "https://github.com/HMAHD" };
   const articles = [
     {
       slug: "why-i-built-cb-pos",
       tags: ["stories"],
-      author: { name: "Akash Hasendra", url: "https://github.com/HMAHD" },
       hour: 17,
     },
     { slug: "close-a-cash-drawer", tags: ["guides"], hour: 16 },
@@ -186,7 +180,7 @@ async function run() {
       hour: 0,
     })),
   ];
-  for (const articleInfo of articles) {
+  for (const articleInfo of rawBlog === null ? articles : []) {
     const { slug, tags, hour } = articleInfo;
     if (blogPool.some((post) => post.locale === "en" && post.slug === slug)) continue;
     const article = readFileSync(resolve(ROOT_DIR, "content/blog", slug + ".md"), "utf8");
@@ -200,7 +194,6 @@ async function run() {
       excerpt: paragraphs[0],
       cover_image_key: article.match(/!\[[^\]]*\]\((\/pos\/[a-z0-9_-]+\.png)\)/i)?.[1],
       body_md: paragraphs.slice(1).join("\n\n"),
-      author: "author" in articleInfo ? articleInfo.author : undefined,
       tags,
       status: "published",
       published_at: Date.UTC(2026, 11, 27, hour),
@@ -251,7 +244,7 @@ async function run() {
       locale,
       slug: raw.slug,
       title: raw.title,
-      author: raw.author,
+      author: raw.translation_key === "why-i-built-cb-pos" ? founder : raw.author,
       excerpt: raw.excerpt,
       bodyMd,
       body_md: bodyMd,

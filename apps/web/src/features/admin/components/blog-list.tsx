@@ -165,6 +165,24 @@ export function BlogList({ initialPosts }: BlogListProps) {
                         <Globe className="h-2.5 w-2.5 text-cyan-400" />
                         {post.locale}
                       </span>
+                      {["en", "si", "ta"]
+                        .filter(
+                          (lang) =>
+                            !posts.some(
+                              (other) =>
+                                other.translationKey === post.translationKey && other.locale === lang,
+                            ),
+                        )
+                        .map((lang) => (
+                          <Link
+                            key={lang}
+                            className="ml-2 inline-block py-3 underline"
+                            title={"Add translation in " + lang}
+                            href={`/admin/blog/edit/?${new URLSearchParams({ id: "new", locale: lang, key: post.translationKey, slug: post.slug })}`}
+                          >
+                            +{lang}
+                          </Link>
+                        ))}
                     </td>
                     <td className="px-4 py-3.5">{getStatusBadge(post.status)}</td>
                     <td className="px-4 py-3.5">
@@ -196,7 +214,7 @@ export function BlogList({ initialPosts }: BlogListProps) {
                           </button>
                         )}
                         <Link
-                          href={`/admin/blog/${post.id}`}
+                          href={`/admin/blog/edit/?id=${encodeURIComponent(post.id)}`}
                           title="Edit article"
                           className="rounded p-1.5 text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-cyan-400"
                         >

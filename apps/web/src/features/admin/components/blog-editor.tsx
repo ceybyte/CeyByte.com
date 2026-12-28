@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Save, Send, Upload, Eye } from "lucide-react";
+import { ArrowLeft, Save, Upload, Eye } from "lucide-react";
 import type { AdminBlogPost } from "../api";
 import { presignAdminBlogMedia } from "../api";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ export interface BlogEditorProps {
   onPublish?: () => Promise<void> | void;
 }
 
-export function BlogEditor({ post, onSave, onPublish }: BlogEditorProps) {
+export function BlogEditor({ post, onSave }: BlogEditorProps) {
   const [title, setTitle] = useState(post?.title || "");
   const [slug, setSlug] = useState(post?.slug || "");
   const [locale, setLocale] = useState<"en" | "si" | "ta">(post?.locale || "en");
@@ -24,11 +24,15 @@ export function BlogEditor({ post, onSave, onPublish }: BlogEditorProps) {
   const [status, setStatus] = useState<"draft" | "scheduled" | "published">(
     (post?.status as "draft" | "scheduled" | "published") || "draft",
   );
+  const [schedule, setSchedule] = useState(() => {
+    if (post?.status !== "scheduled" || !post.publishedAt) return "";
+    const date = new Date(post.publishedAt);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  });
   const [coverImageKey, setCoverImageKey] = useState<string | null>(post?.coverImageKey || null);
   const [coverAlt, setCoverAlt] = useState(post?.coverAlt || "");
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isPublishing, setIsPublishing] = useState(false);
 
   // Auto-slugify when title changes if slug was empty
   const handleTitleChange = (val: string) => {
@@ -36,7 +40,7 @@ export function BlogEditor({ post, onSave, onPublish }: BlogEditorProps) {
     if (!post?.id && (!slug || slug === slugify(title))) {
       const generated = slugify(val);
       setSlug(generated);
-      if (!translationKey) setTranslationKey(generated);
+      if (!translationKey || translationKey === slug) setTranslationKey(generated);
     }
   };
 
@@ -91,6 +95,10 @@ export function BlogEditor({ post, onSave, onPublish }: BlogEditorProps) {
       toast.error("Title and slug are required");
       return;
     }
+    if (status === "scheduled" && !(Date.parse(schedule) > Date.now())) {
+      toast.error("Choose a future publication time");
+      return;
+    }
     setIsSaving(true);
     try {
       const tagArray = tags
@@ -108,6 +116,12 @@ export function BlogEditor({ post, onSave, onPublish }: BlogEditorProps) {
         bodyMd,
         tags: tagArray,
         status,
+        publishedAt:
+          status === "scheduled"
+            ? new Date(schedule).toISOString()
+            : status === "published" && post?.status === "published" && post.publishedAt
+              ? new Date(post.publishedAt).toISOString()
+              : null,
         coverImageKey,
         coverAlt,
       });
@@ -116,20 +130,6 @@ export function BlogEditor({ post, onSave, onPublish }: BlogEditorProps) {
       toast.error(err instanceof Error ? err.message : "Failed to save post");
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const handlePublishClick = async () => {
-    if (!onPublish) return;
-    setIsPublishing(true);
-    try {
-      await onPublish();
-      setStatus("published");
-      toast.success("Post published and rebuild dispatched");
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Publish failed");
-    } finally {
-      setIsPublishing(false);
     }
   };
 
@@ -158,20 +158,16 @@ export function BlogEditor({ post, onSave, onPublish }: BlogEditorProps) {
             className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3.5 py-1.5 text-xs font-semibold text-zinc-200 transition-colors hover:bg-zinc-700"
           >
             <Save className="h-3.5 w-3.5 text-zinc-400" />
-            <span>{isSaving ? "Saving..." : "Save Draft"}</span>
+            <span>
+              {isSaving
+                ? "Saving..."
+                : status === "scheduled"
+                  ? "Schedule publication"
+                  : status === "published"
+                    ? "Save and publish"
+                    : "Save draft"}
+            </span>
           </button>
-
-          {onPublish && (
-            <button
-              type="button"
-              onClick={handlePublishClick}
-              disabled={isPublishing}
-              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/60 bg-cyan-950/70 px-3.5 py-1.5 text-xs font-semibold text-cyan-300 transition-colors hover:bg-cyan-900/60"
-            >
-              <Send className="h-3.5 w-3.5" />
-              <span>{isPublishing ? "Publishing..." : "Publish"}</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -239,6 +235,21 @@ export function BlogEditor({ post, onSave, onPublish }: BlogEditorProps) {
             </div>
           </div>
 
+          <p className="text-sm">
+            For translations, create a post in another language with the same translation key.
+          </p>
+          {status === "scheduled" && (
+            <label className="block">
+              Publish on ({Intl.DateTimeFormat().resolvedOptions().timeZone}, checked every 15 minutes)
+              <input
+                type="datetime-local"
+                className="mt-2 block min-h-11 w-full rounded border p-2"
+                required
+                value={schedule}
+                onChange={(e) => setSchedule(e.target.value)}
+              />
+            </label>
+          )}
           <div>
             <label className="mb-1 block font-mono text-xs text-zinc-400">Excerpt</label>
             <textarea

@@ -404,9 +404,11 @@ export interface AdminBlogPost {
 export async function fetchAdminBlogPosts(params?: {
   status?: string;
   locale?: string;
+  offset?: number;
   search?: string;
 }): Promise<{ items: AdminBlogPost[]; total: number }> {
   const query = new URLSearchParams();
+  if (params?.offset) query.set("offset", String(params.offset));
   if (params?.status && params.status !== "all") query.set("status", params.status);
   if (params?.locale && params.locale !== "all") query.set("locale", params.locale);
   if (params?.search) query.set("search", params.search);

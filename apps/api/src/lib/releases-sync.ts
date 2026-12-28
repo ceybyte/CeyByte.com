@@ -16,6 +16,24 @@ export async function syncReleases(
   trigger: "cron" | "webhook" | "admin" = "cron",
   expectedVersion?: string,
 ): Promise<SyncResult> {
+  let result: SyncResult = { synced: false, reason: "unexpected_error" };
+  try {
+    result = await runSync(env, trigger, expectedVersion);
+    return result;
+  } finally {
+    try {
+      await env.CACHE_KV.put("release:health", JSON.stringify({ ...result, trigger, checkedAt: Date.now() }));
+    } catch (error) {
+      log.warn("release_health_write_failed", { error });
+    }
+  }
+}
+
+async function runSync(
+  env: Env,
+  trigger: "cron" | "webhook" | "admin",
+  expectedVersion?: string,
+): Promise<SyncResult> {
   const db = makeDb(env.DB);
   const manifestUrl =
     env.RELEASE_MANIFEST_URL || "https://raw.githubusercontent.com/ceybyte/cbpos-releases/main/latest.json";

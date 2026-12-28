@@ -7,7 +7,6 @@ import {
   fetchAdminBlogPost,
   createAdminBlogPost,
   updateAdminBlogPost,
-  publishAdminBlogPost,
   type AdminBlogPost,
 } from "@/features/admin/api";
 import { Loader2 } from "lucide-react";
@@ -15,9 +14,10 @@ import { toast } from "sonner";
 
 export interface AdminBlogEditClientProps {
   id: string;
+  translation?: Partial<AdminBlogPost>;
 }
 
-export function AdminBlogEditClient({ id }: AdminBlogEditClientProps) {
+export function AdminBlogEditClient({ id, translation }: AdminBlogEditClientProps) {
   const router = useRouter();
   const isNew = id === "new";
 
@@ -49,24 +49,12 @@ export function AdminBlogEditClient({ id }: AdminBlogEditClientProps) {
     if (isNew) {
       const res = await createAdminBlogPost(data);
       toast.success("Article created");
-      router.push(`/admin/blog/${res.id}`);
+      router.push(`/admin/blog/edit/?id=${encodeURIComponent(res.id)}`);
     } else {
       const updated = await updateAdminBlogPost(id, data);
       setPost(updated);
       toast.success("Article updated");
     }
-  };
-
-  const handlePublish = async () => {
-    if (isNew) {
-      toast.error("Please save the article first before publishing");
-      return;
-    }
-    const res = await publishAdminBlogPost(id);
-    if (post) {
-      setPost({ ...post, status: "published", publishedAt: res.publishedAt });
-    }
-    toast.success("Article published!");
   };
 
   if (loading) {
@@ -77,7 +65,5 @@ export function AdminBlogEditClient({ id }: AdminBlogEditClientProps) {
     );
   }
 
-  return (
-    <BlogEditor post={post ?? undefined} onSave={handleSave} onPublish={!isNew ? handlePublish : undefined} />
-  );
+  return <BlogEditor post={post ?? translation} onSave={handleSave} />;
 }
