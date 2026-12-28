@@ -17,8 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Drawer, DrawerContent, DrawerTitle, DrawerDescription } from "@/components/ui/drawer";
-import { useMediaQuery } from "@/lib/use-media-query";
+
 import { useGate } from "./gate-context";
 import { MiniMap, DISTRICT_CENTROIDS } from "./mini-map";
 import { WhatNextView } from "./what-next-view";
@@ -34,7 +33,27 @@ export function DownloadGateModal() {
   const tCat = useTranslations("categories");
   const tDist = useTranslations("districts");
 
-  const isDesktop = useMediaQuery("(min-width: 640px)");
+  const panel = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!isOpen || !viewport) return;
+    const resize = () => {
+      const el = panel.current?.closest<HTMLElement>(".gate-panel");
+      if (!el) return;
+      el.style.setProperty("--gate-height", viewport.height + "px");
+      el.style.setProperty("--gate-top", viewport.offsetTop + "px");
+      el.toggleAttribute("data-short", viewport.height < 480);
+      if (el.contains(document.activeElement)) document.activeElement?.scrollIntoView({ block: "nearest" });
+    };
+    const frame = requestAnimationFrame(resize);
+    viewport.addEventListener("resize", resize);
+    viewport.addEventListener("scroll", resize);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport.removeEventListener("resize", resize);
+      viewport.removeEventListener("scroll", resize);
+    };
+  }, [isOpen]);
 
   // Form states
   const [fullName, setFullName] = useState("");
@@ -56,6 +75,12 @@ export function DownloadGateModal() {
   const [turnstileToken, setTurnstileToken] = useState("");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!Object.keys(errors).length) return;
+    const first = panel.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    first?.focus({ preventScroll: true });
+    first?.scrollIntoView({ block: "center" });
+  }, [errors]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Populate from draft when opened
@@ -228,7 +253,7 @@ export function DownloadGateModal() {
   // Modal content renderer
   const renderContent = () => {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="gate-layout">
         {/* Step Header & Progress Bar */}
         {step !== "done" && (
           <div className="flex flex-col gap-2">
@@ -264,129 +289,133 @@ export function DownloadGateModal() {
 
         {/* STEP 1: Your Shop Details */}
         {step === 1 && (
-          <form onSubmit={handleStep1Submit} className="flex flex-col gap-4">
-            <div>
-              <h2 className="text-display text-text text-xl font-bold sm:text-2xl">{t("s1.title")}</h2>
-              <p className="text-text-muted mt-1 text-xs leading-relaxed sm:text-sm">{t("s1.lead")}</p>
-            </div>
-
-            {/* Full Name */}
-            <div className="space-y-1.5">
-              <Label htmlFor="gate-fullName" className="text-xs font-medium">
-                {t("fullName.label")}
-              </Label>
-              <Input
-                id="gate-fullName"
-                name="fullName"
-                data-ph-no-capture="true"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Kasun Perera"
-                aria-invalid={!!errors.fullName}
-              />
-              {errors.fullName && <p className="text-error text-xs">{errors.fullName}</p>}
-            </div>
-
-            {/* Shop Name */}
-            <div className="space-y-1.5">
-              <Label htmlFor="gate-shopName" className="text-xs font-medium">
-                {t("shopName.label")}
-              </Label>
-              <Input
-                id="gate-shopName"
-                name="shopName"
-                value={shopName}
-                onChange={(e) => setShopName(e.target.value)}
-                placeholder={t("shopName.placeholder")}
-                aria-invalid={!!errors.shopName}
-              />
-              {errors.shopName && <p className="text-error text-xs">{errors.shopName}</p>}
-            </div>
-
-            {/* Category Select */}
-            <div className="space-y-1.5">
-              <Label htmlFor="gate-category" className="text-xs font-medium">
-                {t("category.label")}
-              </Label>
-              <Select value={category} onValueChange={(val) => setCategory(val as BusinessCategory)}>
-                <SelectTrigger id="gate-category" aria-invalid={!!errors.category}>
-                  <SelectValue placeholder={t("category.label")} />
-                </SelectTrigger>
-                <SelectContent className="max-h-60">
-                  {BUSINESS_CATEGORIES.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {tCat(cat)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.category && <p className="text-error text-xs">{errors.category}</p>}
-            </div>
-
-            {/* Phone Number */}
-            <div className="space-y-1.5">
-              <Label htmlFor="gate-phone" className="text-xs font-medium">
-                {t("phone.label")}
-              </Label>
-              <div className="relative flex rounded-md">
-                <span className="border-hairline bg-surface-elevated text-text-muted inline-flex items-center rounded-l-md border border-r-0 px-3 font-mono text-xs select-none">
-                  +94
-                </span>
-                <Input
-                  id="gate-phone"
-                  name="phone"
-                  type="tel"
-                  data-ph-no-capture="true"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="77 123 4567"
-                  className="rounded-l-none"
-                  aria-invalid={!!errors.phone}
-                />
+          <form key={step} onSubmit={handleStep1Submit} className="gate-form">
+            <div data-lenis-prevent className="gate-fields">
+              <div>
+                <h2 className="text-display text-text text-xl font-bold sm:text-2xl">{t("s1.title")}</h2>
+                <p className="text-text-muted mt-1 text-xs leading-relaxed sm:text-sm">{t("s1.lead")}</p>
               </div>
-              <p className="text-text-muted text-[11px]">{t("phone.help")}</p>
-              {errors.phone && <p className="text-error text-xs">{errors.phone}</p>}
-            </div>
 
-            {/* WhatsApp Number (Optional) */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="gate-whatsapp" className="text-xs font-medium">
-                  {t("whatsapp.label")}
+              {/* Full Name */}
+              <div className="space-y-1.5">
+                <Label htmlFor="gate-fullName" className="text-xs font-medium">
+                  {t("fullName.label")}
                 </Label>
-                <label className="text-text-muted hover:text-text flex cursor-pointer items-center gap-1.5 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={sameAsPhone}
-                    onChange={(e) => setSameAsPhone(e.target.checked)}
-                    className="accent-primary size-3.5 rounded"
-                  />
-                  <span>{t("whatsapp.same")}</span>
-                </label>
+                <Input
+                  id="gate-fullName"
+                  name="fullName"
+                  data-ph-no-capture="true"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Kasun Perera"
+                  aria-invalid={!!errors.fullName}
+                />
+                {errors.fullName && <p className="text-error text-xs">{errors.fullName}</p>}
               </div>
-              {!sameAsPhone && (
+
+              {/* Shop Name */}
+              <div className="space-y-1.5">
+                <Label htmlFor="gate-shopName" className="text-xs font-medium">
+                  {t("shopName.label")}
+                </Label>
+                <Input
+                  id="gate-shopName"
+                  name="shopName"
+                  value={shopName}
+                  onChange={(e) => setShopName(e.target.value)}
+                  placeholder={t("shopName.placeholder")}
+                  aria-invalid={!!errors.shopName}
+                />
+                {errors.shopName && <p className="text-error text-xs">{errors.shopName}</p>}
+              </div>
+
+              {/* Category Select */}
+              <div className="space-y-1.5">
+                <Label htmlFor="gate-category" className="text-xs font-medium">
+                  {t("category.label")}
+                </Label>
+                <Select value={category} onValueChange={(val) => setCategory(val as BusinessCategory)}>
+                  <SelectTrigger
+                    className="min-h-11 w-full text-base"
+                    id="gate-category"
+                    aria-invalid={!!errors.category}
+                  >
+                    <SelectValue placeholder={t("category.label")} />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    {BUSINESS_CATEGORIES.map((cat) => (
+                      <SelectItem key={cat} value={cat}>
+                        {tCat(cat)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.category && <p className="text-error text-xs">{errors.category}</p>}
+              </div>
+
+              {/* Phone Number */}
+              <div className="space-y-1.5">
+                <Label htmlFor="gate-phone" className="text-xs font-medium">
+                  {t("phone.label")}
+                </Label>
                 <div className="relative flex rounded-md">
                   <span className="border-hairline bg-surface-elevated text-text-muted inline-flex items-center rounded-l-md border border-r-0 px-3 font-mono text-xs select-none">
                     +94
                   </span>
                   <Input
-                    id="gate-whatsapp"
-                    name="whatsapp"
+                    id="gate-phone"
+                    name="phone"
                     type="tel"
                     data-ph-no-capture="true"
-                    value={whatsapp}
-                    onChange={(e) => setWhatsapp(e.target.value)}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
                     placeholder="77 123 4567"
                     className="rounded-l-none"
-                    aria-invalid={!!errors.whatsapp}
+                    aria-invalid={!!errors.phone}
                   />
                 </div>
-              )}
-              {errors.whatsapp && <p className="text-error text-xs">{errors.whatsapp}</p>}
-            </div>
+                <p className="text-text-muted text-[11px]">{t("phone.help")}</p>
+                {errors.phone && <p className="text-error text-xs">{errors.phone}</p>}
+              </div>
 
-            {/* Sticky Action Footer on Mobile */}
-            <div className="border-hairline bg-surface sticky bottom-0 -mx-4 mt-4 -mb-5 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:border-t-0 sm:bg-transparent sm:p-0 sm:pt-2">
+              {/* WhatsApp Number (Optional) */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="gate-whatsapp" className="text-xs font-medium">
+                    {t("whatsapp.label")}
+                  </Label>
+                  <label className="text-text-muted hover:text-text flex cursor-pointer items-center gap-1.5 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={sameAsPhone}
+                      onChange={(e) => setSameAsPhone(e.target.checked)}
+                      className="accent-primary size-3.5 rounded"
+                    />
+                    <span>{t("whatsapp.same")}</span>
+                  </label>
+                </div>
+                {!sameAsPhone && (
+                  <div className="relative flex rounded-md">
+                    <span className="border-hairline bg-surface-elevated text-text-muted inline-flex items-center rounded-l-md border border-r-0 px-3 font-mono text-xs select-none">
+                      +94
+                    </span>
+                    <Input
+                      id="gate-whatsapp"
+                      name="whatsapp"
+                      type="tel"
+                      data-ph-no-capture="true"
+                      value={whatsapp}
+                      onChange={(e) => setWhatsapp(e.target.value)}
+                      placeholder="77 123 4567"
+                      className="rounded-l-none"
+                      aria-invalid={!!errors.whatsapp}
+                    />
+                  </div>
+                )}
+                {errors.whatsapp && <p className="text-error text-xs">{errors.whatsapp}</p>}
+              </div>
+            </div>
+            <div className="gate-actions">
               <Button type="submit" variant="primary" size="lg" className="w-full">
                 <span>{t("s1.cta")}</span>
               </Button>
@@ -396,135 +425,135 @@ export function DownloadGateModal() {
 
         {/* STEP 2: Location and Consent */}
         {step === 2 && (
-          <form onSubmit={handleStep2Submit} className="flex flex-col gap-4">
-            <div>
-              <h2 className="text-display text-text text-xl font-bold sm:text-2xl">{t("s2.title")}</h2>
-            </div>
-
-            {/* District & City Dropdowns */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="gate-district" className="text-xs font-medium">
-                  {t("district.label")}
-                </Label>
-                <Select value={district} onValueChange={(val) => handleDistrictChange(val as District)}>
-                  <SelectTrigger id="gate-district">
-                    <SelectValue placeholder={t("district.label")} />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60">
-                    {DISTRICTS.map((d) => (
-                      <SelectItem key={d} value={d}>
-                        {tDist(d)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {errors.district && <p className="text-error text-xs">{errors.district}</p>}
+          <form key={step} onSubmit={handleStep2Submit} className="gate-form">
+            <div data-lenis-prevent className="gate-fields">
+              <div>
+                <h2 className="text-display text-text text-xl font-bold sm:text-2xl">{t("s2.title")}</h2>
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="gate-city" className="text-xs font-medium">
-                  {t("city.label")}
-                </Label>
-                <Input
-                  id="gate-city"
-                  name="city"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Pettah"
-                  aria-invalid={!!errors.city}
-                />
-                {errors.city && <p className="text-error text-xs">{errors.city}</p>}
-              </div>
-            </div>
-
-            {/* MiniMap Interactive Sri Lanka Map */}
-            <MiniMap
-              lat={lat}
-              lng={lng}
-              onChange={({ lat: newLat, lng: newLng, source }) => {
-                setLat(newLat);
-                setLng(newLng);
-                setLocationSource(source);
-              }}
-              error={errors.lat || errors.lng}
-            />
-
-            {/* Public Map Opt-in Checkbox (Defaults to False) */}
-            <div className="border-hairline bg-surface-elevated rounded-md border p-3">
-              <label className="flex cursor-pointer items-start gap-2.5">
-                <Checkbox
-                  id="gate-public"
-                  checked={isPublicOnMap}
-                  onCheckedChange={(checked) => setIsPublicOnMap(checked === true)}
-                  className="mt-0.5"
-                />
-                <div className="text-xs">
-                  <span className="text-text block font-semibold">{t("public.label")}</span>
-                  <span className="text-text-muted mt-0.5 block leading-relaxed">{t("public.help")}</span>
+              {/* District & City Dropdowns */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="gate-district" className="text-xs font-medium">
+                    {t("district.label")}
+                  </Label>
+                  <Select value={district} onValueChange={(val) => handleDistrictChange(val as District)}>
+                    <SelectTrigger className="min-h-11 w-full text-base" id="gate-district">
+                      <SelectValue placeholder={t("district.label")} />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      {DISTRICTS.map((d) => (
+                        <SelectItem key={d} value={d}>
+                          {tDist(d)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {errors.district && <p className="text-error text-xs">{errors.district}</p>}
                 </div>
-              </label>
-            </div>
 
-            {/* Terms & As-is Statement Checkbox (Required) */}
-            <div className="border-hairline bg-surface-elevated rounded-md border p-3">
-              <label className="flex cursor-pointer items-start gap-2.5">
-                <Checkbox
-                  id="gate-terms"
-                  checked={termsAccepted}
-                  onCheckedChange={(checked) => setTermsAccepted(checked === true)}
-                  className="mt-0.5"
-                  aria-invalid={!!errors.termsAccepted}
-                />
-                <div className="text-xs">
-                  <span className="text-text block leading-relaxed">{t("terms.label")}</span>
-                  <div className="text-azure-text mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
-                    <a
-                      href={`/${locale}/legal/terms`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline"
-                    >
-                      {t("terms.termsLink")}
-                    </a>
-                    <span>·</span>
-                    <a
-                      href={`/${locale}/legal/tax-disclaimer`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline"
-                    >
-                      {t("terms.taxLink")}
-                    </a>
-                    <span>·</span>
-                    <a
-                      href={`/${locale}/legal/data-safety`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline"
-                    >
-                      {t("terms.dataSafetyLink")}
-                    </a>
-                    <span>·</span>
-                    <a
-                      href={`/${locale}/legal/privacy`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline"
-                    >
-                      {t("terms.privacyLink")}
-                    </a>
+                <div className="space-y-1.5">
+                  <Label htmlFor="gate-city" className="text-xs font-medium">
+                    {t("city.label")}
+                  </Label>
+                  <Input
+                    id="gate-city"
+                    name="city"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="e.g. Pettah"
+                    aria-invalid={!!errors.city}
+                  />
+                  {errors.city && <p className="text-error text-xs">{errors.city}</p>}
+                </div>
+              </div>
+
+              {/* MiniMap Interactive Sri Lanka Map */}
+              <MiniMap
+                lat={lat}
+                lng={lng}
+                onChange={({ lat: newLat, lng: newLng, source }) => {
+                  setLat(newLat);
+                  setLng(newLng);
+                  setLocationSource(source);
+                }}
+                error={errors.lat || errors.lng}
+              />
+
+              {/* Public Map Opt-in Checkbox (Defaults to False) */}
+              <div className="border-hairline bg-surface-elevated rounded-md border p-3">
+                <label className="flex cursor-pointer items-start gap-2.5">
+                  <Checkbox
+                    id="gate-public"
+                    checked={isPublicOnMap}
+                    onCheckedChange={(checked) => setIsPublicOnMap(checked === true)}
+                    className="mt-0.5"
+                  />
+                  <div className="text-xs">
+                    <span className="text-text block font-semibold">{t("public.label")}</span>
+                    <span className="text-text-muted mt-0.5 block leading-relaxed">{t("public.help")}</span>
                   </div>
-                </div>
-              </label>
-              {errors.termsAccepted && <p className="text-error mt-2 text-xs">{errors.termsAccepted}</p>}
+                </label>
+              </div>
+
+              {/* Terms & As-is Statement Checkbox (Required) */}
+              <div className="border-hairline bg-surface-elevated rounded-md border p-3">
+                <label className="flex cursor-pointer items-start gap-2.5">
+                  <Checkbox
+                    id="gate-terms"
+                    checked={termsAccepted}
+                    onCheckedChange={(checked) => setTermsAccepted(checked === true)}
+                    className="mt-0.5"
+                    aria-invalid={!!errors.termsAccepted}
+                  />
+                  <div className="text-xs">
+                    <span className="text-text block leading-relaxed">{t("terms.label")}</span>
+                    <div className="text-azure-text mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
+                      <a
+                        href={`/${locale}/legal/terms`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline"
+                      >
+                        {t("terms.termsLink")}
+                      </a>
+                      <span>·</span>
+                      <a
+                        href={`/${locale}/legal/tax-disclaimer`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline"
+                      >
+                        {t("terms.taxLink")}
+                      </a>
+                      <span>·</span>
+                      <a
+                        href={`/${locale}/legal/data-safety`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline"
+                      >
+                        {t("terms.dataSafetyLink")}
+                      </a>
+                      <span>·</span>
+                      <a
+                        href={`/${locale}/legal/privacy`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline"
+                      >
+                        {t("terms.privacyLink")}
+                      </a>
+                    </div>
+                  </div>
+                </label>
+                {errors.termsAccepted && <p className="text-error mt-2 text-xs">{errors.termsAccepted}</p>}
+              </div>
+
+              {/* Bot Defense Turnstile Widget */}
+              <TurnstileWidget key={challenge} onToken={setTurnstileToken} action="gate" />
             </div>
-
-            {/* Bot Defense Turnstile Widget */}
-            <TurnstileWidget key={challenge} onToken={setTurnstileToken} action="gate" />
-
-            {/* Sticky Action Footer on Mobile */}
-            <div className="border-hairline bg-surface sticky bottom-0 -mx-4 mt-4 -mb-5 flex items-center justify-between gap-3 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:mb-0 sm:border-t-0 sm:bg-transparent sm:p-0 sm:pt-2">
+            <div className="gate-actions">
               <Button
                 type="button"
                 variant="secondary"
@@ -559,38 +588,19 @@ export function DownloadGateModal() {
 
   if (!isOpen) return null;
 
-  // Desktop view: Radix Dialog (560px wide, #252526 bg-surface)
-  if (isDesktop) {
-    return (
-      <Dialog open={isOpen} onOpenChange={(open) => !open && closeGate()}>
-        <DialogContent
-          className="bg-surface border-hairline max-h-[90vh] max-w-[560px] overflow-y-auto p-6 shadow-2xl"
-          showCloseButton={false}
-          data-lenis-prevent
-        >
-          <DialogTitle className="sr-only">CB POS Download Gate</DialogTitle>
-          <DialogDescription className="sr-only">
-            Download gate modal to access CB POS installer
-          </DialogDescription>
-          {renderContent()}
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
-  // Mobile view: Vaul Drawer covering 92% height
   return (
-    <Drawer open={isOpen} onOpenChange={(open) => !open && closeGate()}>
-      <DrawerContent
-        className="bg-surface border-hairline max-h-[94dvh] overflow-y-auto overscroll-contain px-4 pt-5 pb-[max(2rem,env(safe-area-inset-bottom))] outline-none"
+    <Dialog open={isOpen} onOpenChange={(open) => !open && closeGate()}>
+      <DialogContent
+        className="gate-panel bg-surface border-hairline max-w-[560px] overflow-y-auto p-6"
+        showCloseButton={false}
         data-lenis-prevent
       >
-        <DrawerTitle className="sr-only">CB POS Download Gate</DrawerTitle>
-        <DrawerDescription className="sr-only">
-          Download gate modal to access CB POS installer
-        </DrawerDescription>
-        {renderContent()}
-      </DrawerContent>
-    </Drawer>
+        <DialogTitle className="sr-only">CB POS</DialogTitle>
+        <DialogDescription className="sr-only">{t("s1.title")}</DialogDescription>
+        <div ref={panel} className="gate-frame">
+          {renderContent()}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

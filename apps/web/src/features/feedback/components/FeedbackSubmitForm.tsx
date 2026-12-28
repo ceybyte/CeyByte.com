@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Bug, Lightbulb, HelpCircle, Upload, Check, Loader2, ArrowRight } from "lucide-react";
 import { TurnstileWidget } from "@/components/gate/turnstile-widget";
@@ -14,6 +15,11 @@ interface FeedbackSubmitFormProps {
 }
 
 export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubmitFormProps) {
+  const t = useTranslations("ticket");
+  useEffect(() => {
+    const choice = new URLSearchParams(window.location.search).get("type");
+    if (choice === "bug" || choice === "feature" || choice === "question") setType(choice);
+  }, []);
   const [type, setType] = useState<"bug" | "feature" | "question">(initialType);
   const [title, setTitle] = useState("");
   const [bodyMd, setBodyMd] = useState("");
@@ -229,10 +235,8 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
         >
           ← Back to feedback board
         </Link>
-        <h1 className="text-foreground text-3xl font-extrabold tracking-tight">Tell us what happened</h1>
-        <p className="text-muted mt-1 text-sm">
-          We read every report and keep our development roadmap public.
-        </p>
+        <h1 className="text-foreground text-3xl font-extrabold tracking-tight">{t("new.title")}</h1>
+        <p className="text-muted mt-1 text-sm">{t("new.subtitle")}</p>
       </div>
 
       {error && (
@@ -241,45 +245,49 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-5 [&_input]:min-h-11 [&_input]:text-base [&_select]:min-h-11 [&_select]:text-base [&_textarea]:text-base"
+      >
         {/* Type Option Cards */}
         <div>
           <label className="text-2xs text-muted mb-2 block font-semibold tracking-wider uppercase">
-            What&apos;s this about?
+            {t("type.label")}
           </label>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-3">
             <button
               type="button"
+              aria-pressed={type === "bug"}
               onClick={() => setType("bug")}
-              className={`flex flex-col items-center justify-center rounded-2xl border p-4 text-center transition-all ${
+              className={`flex min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-center transition-all sm:flex-col sm:justify-center ${
                 type === "bug"
                   ? "border-azure bg-surface ring-azure/30 shadow-xs ring-1"
                   : "border-hairline bg-surface/50 text-muted hover:bg-surface-elevated hover:border-hairline"
               }`}
             >
               <Bug className={`mb-2 h-5 w-5 ${type === "bug" ? "text-rose-500" : "text-muted"}`} />
-              <span className="text-text text-xs font-semibold">Something isn&apos;t working</span>
-              <span className="text-2xs text-muted mt-0.5">Bug or error</span>
+              <span className="text-text text-xs font-semibold">{t("type.bug")}</span>
             </button>
 
             <button
               type="button"
+              aria-pressed={type === "feature"}
               onClick={() => setType("feature")}
-              className={`flex flex-col items-center justify-center rounded-2xl border p-4 text-center transition-all ${
+              className={`flex min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-center transition-all sm:flex-col sm:justify-center ${
                 type === "feature"
                   ? "border-azure bg-surface ring-azure/30 shadow-xs ring-1"
                   : "border-hairline bg-surface/50 text-muted hover:bg-surface-elevated hover:border-hairline"
               }`}
             >
               <Lightbulb className={`mb-2 h-5 w-5 ${type === "feature" ? "text-amber-500" : "text-muted"}`} />
-              <span className="text-text text-xs font-semibold">I&apos;d like something new</span>
-              <span className="text-2xs text-muted mt-0.5">Feature request</span>
+              <span className="text-text text-xs font-semibold">{t("type.feature")}</span>
             </button>
 
             <button
               type="button"
+              aria-pressed={type === "question"}
               onClick={() => setType("question")}
-              className={`flex flex-col items-center justify-center rounded-2xl border p-4 text-center transition-all ${
+              className={`flex min-h-12 items-center gap-2 rounded-lg border px-3 py-2 text-center transition-all sm:flex-col sm:justify-center ${
                 type === "question"
                   ? "border-azure bg-surface ring-azure/30 shadow-xs ring-1"
                   : "border-hairline bg-surface/50 text-muted hover:bg-surface-elevated hover:border-hairline"
@@ -288,8 +296,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
               <HelpCircle
                 className={`mb-2 h-5 w-5 ${type === "question" ? "text-azure-text" : "text-muted"}`}
               />
-              <span className="text-text text-xs font-semibold">I have a question</span>
-              <span className="text-2xs text-muted mt-0.5">Help & advice</span>
+              <span className="text-text text-xs font-semibold">{t("type.question")}</span>
             </button>
           </div>
         </div>
@@ -297,13 +304,13 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
         {/* Short Title */}
         <div>
           <label className="text-2xs text-muted mb-1 block font-semibold tracking-wider uppercase">
-            Short title
+            {t("title.label")}
           </label>
           <input
             type="text"
             required
             maxLength={120}
-            placeholder="For example, receipts cut off halfway on a 58mm printer"
+            placeholder={t("title.placeholder")}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="border-hairline bg-surface text-text placeholder:text-muted focus:border-azure/50 focus:ring-azure/40 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-1 focus:outline-none"
@@ -342,11 +349,11 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
         {/* Description Body */}
         <div>
           <div className="mb-1 flex items-center justify-between">
-            <label className="text-2xs text-muted font-semibold tracking-wider uppercase">Tell us more</label>
+            <label className="text-2xs text-muted font-semibold tracking-wider uppercase">
+              {t("body.label")}
+            </label>
             <span className="text-2xs text-muted">
-              {type === "bug"
-                ? "What were you doing, what did you expect, and what happened instead?"
-                : "Markdown supported"}
+              {type === "bug" ? t("body.help.bug") : t("body.help.feature")}
             </span>
           </div>
           <textarea
@@ -356,7 +363,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             maxLength={5000}
             value={bodyMd}
             onChange={(e) => setBodyMd(e.target.value)}
-            placeholder="Describe details, steps to reproduce, or why this feature would help your store..."
+            placeholder={t("body.placeholder")}
             className="border-hairline bg-surface text-text placeholder:text-muted focus:border-azure/50 focus:ring-azure/40 w-full rounded-xl border p-3 text-sm transition-colors focus:ring-1 focus:outline-none"
           />
         </div>
@@ -365,7 +372,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="text-2xs text-muted mb-1 block font-semibold tracking-wider uppercase">
-              CB POS version
+              {t("version.label")}
             </label>
             <select
               value={appVersion}
@@ -382,7 +389,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
 
           <div>
             <label className="text-2xs text-muted mb-1 block font-semibold tracking-wider uppercase">
-              Windows version
+              {t("windows.label")}
             </label>
             <select
               value={windowsVersion}
@@ -401,7 +408,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
         {type === "bug" && (
           <div>
             <label className="text-2xs text-muted mb-2 block font-semibold tracking-wider uppercase">
-              How much is this affecting you?
+              {t("severity.label")}
             </label>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {[
@@ -438,7 +445,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
           <div className="border-hairline bg-surface/70 space-y-2 rounded-2xl border p-4 shadow-xs backdrop-blur-sm">
             <div className="flex items-center justify-between">
               <label className="text-2xs text-muted font-semibold tracking-wider uppercase">
-                Error log (optional)
+                {t("log.label")}
               </label>
               {uploadingCrashLog && (
                 <span className="text-2xs text-azure-text flex items-center gap-1">
@@ -451,11 +458,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
                 </span>
               )}
             </div>
-            <p className="text-2xs text-muted leading-relaxed">
-              In CB POS, go to Settings › Admin Tools › Error Logs and click Export Logs. It saves{" "}
-              <code className="text-text font-mono">cbpos_logs.txt</code>, up to 5 MB. Please remove any
-              passwords or network addresses before you upload it. Only our team sees logs. [J1] [H9]
-            </p>
+            <p className="text-2xs text-muted leading-relaxed">{t("log.help")}</p>
             <label className="border-hairline bg-surface text-muted hover:border-azure/40 hover:bg-surface-elevated hover:text-text flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed p-3 text-xs transition-all">
               <Upload className="text-muted h-4 w-4" />
               <span>{crashLogFile ? crashLogFile.name : "Select cbpos_logs.txt, .log or .zip"}</span>
@@ -468,7 +471,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
         <div className="border-hairline bg-surface/70 space-y-2 rounded-2xl border p-4 shadow-xs backdrop-blur-sm">
           <div className="flex items-center justify-between">
             <label className="text-2xs text-muted font-semibold tracking-wider uppercase">
-              Screenshot (optional)
+              {t("shot.label")}
             </label>
             {uploadingScreenshot && (
               <span className="text-2xs text-azure-text flex items-center gap-1">
@@ -481,9 +484,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
               </span>
             )}
           </div>
-          <p className="text-2xs text-muted leading-relaxed">
-            PNG or JPG, up to 5 MB. We keep it private unless we mark it safe to show.
-          </p>
+          <p className="text-2xs text-muted leading-relaxed">{t("shot.help")}</p>
           <label className="border-hairline bg-surface text-muted hover:border-azure/40 hover:bg-surface-elevated hover:text-text flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed p-3 text-xs transition-all">
             <Upload className="text-muted h-4 w-4" />
             <span>{screenshotFile ? screenshotFile.name : "Select PNG or JPG image"}</span>
@@ -499,7 +500,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
         {/* Contact Input */}
         <div>
           <label className="text-2xs text-muted mb-1 block font-semibold tracking-wider uppercase">
-            Email or phone (optional)
+            {t("contact.label")}
           </label>
           <input
             type="text"
@@ -532,7 +533,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             disabled={submitting || uploadingCrashLog || uploadingScreenshot}
             className="border-hairline bg-surface text-text hover:bg-surface-elevated hover:border-azure/40 rounded-xl border px-6 py-2.5 text-xs font-semibold shadow-xs transition-all disabled:opacity-50"
           >
-            {submitting ? "Sending ticket..." : "Send ticket"}
+            {submitting ? t("submitting") : t("submit")}
           </button>
         </div>
       </form>

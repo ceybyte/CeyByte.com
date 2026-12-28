@@ -23,7 +23,7 @@ export function DocsSearchTrigger({ onClick }: DocsSearchTriggerProps) {
         <span className="text-sm">{t("trigger")}</span>
       </div>
       <kbd className="inline-flex h-5 items-center gap-1 rounded border border-hairline bg-surface-elevated px-1.5 font-mono text-[11px] font-medium text-text-muted group-hover:text-text-primary">
-        {t("hint")}
+        Ctrl K / {t("hint")}
       </kbd>
     </button>
   );

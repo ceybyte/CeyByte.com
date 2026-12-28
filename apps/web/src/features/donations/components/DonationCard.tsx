@@ -73,6 +73,7 @@ export interface DonationCardProps {
     };
     submit: string;
     submitting: string;
+    outcomes?: Record<string, string>;
     pending: {
       title: string;
       body: string;
@@ -113,7 +114,7 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
   const [paymentOptions, setPaymentOptions] = useState<DonationPaymentOption[]>(initialPaymentOptions || []);
   const [slipFile, setSlipFile] = useState<File | null>(null);
   const [txnReference, setTxnReference] = useState<string>("");
-  const [isApproved, setIsApproved] = useState<boolean>(false);
+  const [result, setResult] = useState<import("@cbpos/shared/enums").DonationStatus>("pending_review");
 
   // Loading & Error States
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -190,6 +191,7 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
         txnReference: txnReference.trim() || null,
       });
 
+      setResult("pending_review");
       setStep(3);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to submit donation slip.";
@@ -223,14 +225,8 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
       if (data.paymentOptions && data.paymentOptions.length > 0) {
         setPaymentOptions(data.paymentOptions);
       }
-      if (data.status === "approved") {
-        setIsApproved(true);
-        setStep(3);
-      } else if (data.status === "pending" || data.status === "rejected") {
-        setStep(3);
-      } else {
-        setStep(2);
-      }
+      setResult(data.status);
+      setStep(data.status === "awaiting_payment" ? 2 : 3);
       setResumeOpen(false);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Donation not found.";
@@ -296,7 +292,10 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
 
       {/* STEP 1: Details & Amount */}
       {step === 1 && (
-        <form onSubmit={handleStep1Submit} className="space-y-6">
+        <form
+          onSubmit={handleStep1Submit}
+          className="space-y-5 [&_input]:min-h-11 [&_input]:text-base [&_textarea]:text-base"
+        >
           {/* Amount selector */}
           <div className="space-y-3">
             <label className="text-text text-sm font-semibold">{copy.amount.label}</label>
@@ -336,7 +335,7 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
                 <Input
                   type="number"
                   min="100"
-                  step="50"
+                  step="0.01"
                   value={customAmount}
                   onChange={(e) => setCustomAmount(e.target.value)}
                   placeholder={copy.amount.customPlaceholder}
@@ -469,7 +468,10 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
 
       {/* STEP 2: Bank Transfer Details & Slip Upload */}
       {step === 2 && (
-        <form onSubmit={handleStep2Submit} className="space-y-6">
+        <form
+          onSubmit={handleStep2Submit}
+          className="space-y-5 [&_input]:min-h-11 [&_input]:text-base [&_textarea]:text-base"
+        >
           {/* Reference Banner */}
           <div className="border-gold/40 bg-gold/10 rounded-[--radius-md] border p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -551,12 +553,22 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
       {step === 3 && (
         <div className="flex flex-col items-center justify-center space-y-4 p-6 text-center">
           <div className="bg-gold/20 text-gold flex size-14 items-center justify-center rounded-full">
-            <CheckCircle className="size-8" />
+            {result === "approved" || result === "pending_review" ? (
+              <CheckCircle className="size-8" />
+            ) : (
+              <ShieldAlert className="size-8" />
+            )}
           </div>
           <h3 className="text-text text-xl font-bold">
-            {isApproved ? copy.approved.title : copy.pending.title}
+            {result === "approved"
+              ? copy.approved.title
+              : result === "pending_review"
+                ? copy.pending.title
+                : (copy.outcomes?.[result] ?? result)}
           </h3>
-          <p className="text-muted max-w-md text-xs leading-relaxed">{copy.pending.body}</p>
+          <p className="text-muted max-w-md text-xs leading-relaxed">
+            {result === "pending_review" ? copy.pending.body : null}
+          </p>
           <div className="border-hairline bg-surface text-text mt-2 rounded-[--radius-sm] border px-4 py-2 font-mono text-xs font-bold">
             Reference: {createdRef}
           </div>

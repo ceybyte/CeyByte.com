@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Bug, Lightbulb, Loader2 } from "lucide-react";
 import { Figure } from "@/components/brand/figure";
@@ -24,7 +24,11 @@ export function FeedbackBoard({ locale }: FeedbackBoardProps) {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
 
+  const seq = useRef(0);
+  const [failed, setFailed] = useState(false);
   const loadTickets = useCallback(async () => {
+    const n = ++seq.current;
+    setFailed(false);
     try {
       setLoading(true);
       const res = await fetchFeedbackList({
@@ -35,19 +39,27 @@ export function FeedbackBoard({ locale }: FeedbackBoardProps) {
         page,
         pageSize: 20,
       });
+      if (n !== seq.current) return;
       setTickets(res.items);
       setTotalPages(res.totalPages);
       setTotal(res.total);
     } catch {
+      if (n !== seq.current) return;
+      setFailed(true);
+      setTotalPages(1);
       setTickets([]);
     } finally {
-      setLoading(false);
+      if (n === seq.current) setLoading(false);
     }
   }, [type, status, sort, search, page]);
 
   useEffect(() => {
-    loadTickets();
-  }, [loadTickets]);
+    seq.current++;
+    const timer = setTimeout(loadTickets, search ? 250 : 0);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [loadTickets, search]);
 
   const handleClearFilters = () => {
     setType("all");
@@ -60,7 +72,7 @@ export function FeedbackBoard({ locale }: FeedbackBoardProps) {
   return (
     <div className="bg-canvas min-h-[calc(100vh-var(--header-h))]">
       {/* Full-width Hero Header matching Features */}
-      <section className="border-hairline bg-surface/30 relative overflow-hidden border-b py-14 sm:py-20">
+      <section className="border-hairline bg-surface/30 relative overflow-hidden border-b py-7 sm:py-12">
         <div className="pointer-events-none absolute -top-12 -right-12 w-80 opacity-15 sm:w-96">
           <Figure name="patch" intensity={0.4} />
         </div>
@@ -81,7 +93,7 @@ export function FeedbackBoard({ locale }: FeedbackBoardProps) {
             </div>
 
             {/* Action buttons (Secondary / Outline - Single Green Button Rule) */}
-            <div className="flex shrink-0 items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Link
                 href={`/${locale}/feedback/new?type=feature`}
                 className="border-hairline bg-surface text-text hover:bg-surface-elevated hover:border-azure/40 inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xs transition-all"
@@ -103,6 +115,31 @@ export function FeedbackBoard({ locale }: FeedbackBoardProps) {
 
       {/* Main Content */}
       <div className="mx-auto max-w-5xl px-4 py-8">
+        <nav aria-label="Roadmap" className="mb-6 flex flex-wrap items-center gap-x-5">
+          <strong>Roadmap</strong>
+          {Object.entries({
+            triaged: "Under review",
+            planned: "Planned",
+            in_progress: "In progress",
+            shipped: "Released",
+          }).map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={status === key}
+              className="text-azure-text min-h-11 aria-pressed:underline"
+              onClick={() => {
+                setStatus(status === key ? "all" : key);
+                setPage(1);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+          <Link className="py-3 underline" href={`/${locale}/feedback/new/?type=question`}>
+            Ask a private question
+          </Link>
+        </nav>
         {/* Filters component */}
         <FeedbackFilters
           currentType={type}
@@ -121,12 +158,22 @@ export function FeedbackBoard({ locale }: FeedbackBoardProps) {
             setPage(1);
           }}
           search={search}
-          onSearchChange={(q) => setSearch(q)}
+          onSearchChange={(q) => {
+            setPage(1);
+            setSearch(q);
+          }}
         />
 
         {/* Board Ticket List Card */}
         <div className="border-hairline bg-surface/70 overflow-hidden rounded-2xl border shadow-xs backdrop-blur-sm">
-          {loading ? (
+          {failed ? (
+            <div className="p-6" role="alert">
+              Unable to load feedback.{" "}
+              <button className="underline" onClick={loadTickets}>
+                Try again
+              </button>
+            </div>
+          ) : loading ? (
             <div className="text-muted flex flex-col items-center justify-center gap-3 py-20">
               <Loader2 className="text-azure-text h-6 w-6 animate-spin" />
               <span className="text-xs">Loading feedback tickets...</span>

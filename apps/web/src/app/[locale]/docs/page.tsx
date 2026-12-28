@@ -27,9 +27,6 @@ export default async function DocsHubPage({ params }: { params: Promise<{ locale
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
       {/* Header & Search Trigger */}
       <div className="flex flex-col items-center space-y-4 text-center">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-azure/30 bg-azure/10 px-3 py-1 font-mono text-xs text-azure">
-          <span>Documentation & Guides</span>
-        </div>
         <h1 className="text-3xl font-semibold tracking-tight text-text-primary sm:text-4xl">
           {t("hub.title")}
         </h1>
@@ -42,6 +39,9 @@ export default async function DocsHubPage({ params }: { params: Promise<{ locale
         </div>
       </div>
 
+      <nav className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2" aria-label="CB POS 1.5.0 PDF">
+      {Object.entries({en:"English",si:"සිංහල",ta:"தமிழ்"}).map(([lang,label])=><a className="text-azure-text py-3 underline underline-offset-4" key={lang} href={`/guides/${lang}.pdf`} download={`CB-POS-1.5.0-${lang}.pdf`}>{label} PDF</a>)}
+      </nav>
       {/* Start Here Row */}
       <section className="mt-12">
         <HubStartHere locale={locale} />

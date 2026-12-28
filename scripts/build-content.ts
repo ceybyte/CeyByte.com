@@ -120,6 +120,32 @@ async function run() {
     }
   }
 
+  const manual = JSON.parse(readFileSync(resolve(ROOT_DIR, "content/user-guide.json"), "utf8")) as Array<{
+    slug: string;
+    locale: string;
+    category_slug: string;
+  }>;
+  for (const chapter of manual) {
+    if (!docs.some((d) => d.locale === chapter.locale && d.slug === chapter.slug)) docs.push(chapter);
+  }
+  for (const [slug, title_en, title_si, title_ta] of [
+    ["purchasing", "Purchasing", "මිලදී ගැනීම්", "கொள்முதல்"],
+    ["customers", "Customer credit", "පාරිභෝගික ණය", "வாடிக்கையாளர் கடன்"],
+    ["warranty", "Warranty and repairs", "වගකීම් හා අලුත්වැඩියා", "உத்தரவாதம் மற்றும் பழுது"],
+    ["reports", "Reports", "වාර්තා", "அறிக்கைகள்"],
+    ["administration", "Staff and permissions", "කාර්ය මණ්ඩලය සහ අවසර", "பணியாளர்கள் மற்றும் அனுமதிகள்"],
+  ]) {
+    if (!categories.some((c) => (c as { slug: string }).slug === slug))
+      categories.push({
+        id: "manual-" + slug,
+        slug,
+        title_en,
+        title_si,
+        title_ta,
+        sort_order: 100 + categories.length,
+        icon: "BookOpen",
+      });
+  }
   // 3. Blog Posts (Strict schedule enforcement: future scheduled posts must never be included in production)
   const nowMs = Date.now();
   const blogStatusFilter =

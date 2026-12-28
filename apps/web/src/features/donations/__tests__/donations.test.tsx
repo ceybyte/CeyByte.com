@@ -134,7 +134,9 @@ describe("S09 Donations UI Components", () => {
 
     // Releases-matched card styling
     expect(html).toContain("node-azure-active");
-    expect(html).toContain("Commercial Bank");
+    expect(html).toContain("Akash Hasendra");
+    expect(html).not.toContain("Open &amp; Audited");
+    expect(html).toContain("<progress");
 
     // Strictly NO yellow gradient line on top
     expect(html).not.toContain("via-gold");

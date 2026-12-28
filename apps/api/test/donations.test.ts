@@ -345,6 +345,12 @@ describe("Public Donations API (/api/donations)", () => {
       const submitJson = (await submitRes.json()) as { ok: boolean; data: { status: string } };
       expect(submitJson.ok).toBe(true);
       expect(submitJson.data.status).toBe("pending_review");
+      const replay = await call(`/donations/${ref}/submit`, {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({ slipKey: validSlipKey, txnReference: "OTHER" }),
+      });
+      expect(replay.status).toBe(409);
 
       // Check DB updated
       const row = await env.DB.prepare("SELECT * FROM donations WHERE reference_code = ?").bind(ref).first<{
