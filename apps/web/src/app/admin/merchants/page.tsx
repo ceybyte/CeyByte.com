@@ -200,6 +200,7 @@ export default function AdminMerchantsPage() {
 
       {/* Detail Drawer */}
       <MerchantDrawer
+        key={selectedMerchant?.id ?? "closed"}
         merchant={selectedMerchant}
         onClose={() => setSelectedMerchant(null)}
         onUpdate={handleMerchantUpdated}

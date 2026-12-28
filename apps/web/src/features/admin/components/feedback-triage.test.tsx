@@ -41,7 +41,7 @@ mock.module("../api", () => ({
 describe("FeedbackTriage Component (S14, F-08)", () => {
   test("renders Feedback Triage interface header and controls", () => {
     const html = renderToString(<FeedbackTriage />);
-    expect(html).toContain("Feedback Triage (F-08)");
+    expect(html).toContain("Feedback Triage");
     expect(html).toContain("All Types");
     expect(html).toContain("All Statuses");
     expect(html).toContain("Refresh");

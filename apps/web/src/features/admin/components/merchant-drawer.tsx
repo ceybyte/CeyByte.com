@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Eye, Loader2, MapPin, Store, Phone } from "lucide-react";
-import { AdminMerchant, revealMerchantContact, updateMerchant } from "../api";
+import { X, Eye, Loader2, MapPin, Store, Phone, Users, Link2 } from "lucide-react";
+import { AdminMerchant, revealMerchantContact, updateMerchant, linkMerchantUser } from "../api";
 import { toast } from "sonner";
 
 interface MerchantDrawerProps {
@@ -23,6 +23,10 @@ export function MerchantDrawer({ merchant, onClose, onUpdate }: MerchantDrawerPr
   const [status, setStatus] = useState<"listed" | "hidden" | "rejected">(merchant?.status ?? "listed");
   const [isSupporter, setIsSupporter] = useState(merchant?.isSupporter ?? false);
   const [isPublicOnMap, setIsPublicOnMap] = useState(merchant?.isPublicOnMap ?? false);
+
+  const [ownerInput, setOwnerInput] = useState("");
+  const [linking, setLinking] = useState(false);
+  const [currentOwnerId, setCurrentOwnerId] = useState(merchant?.ownerUserId ?? null);
 
   if (!merchant) return null;
 
@@ -61,6 +65,27 @@ export function MerchantDrawer({ merchant, onClose, onUpdate }: MerchantDrawerPr
       toast.error(msg);
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleLinkOwner() {
+    if (!merchant || !ownerInput.trim()) return;
+    setLinking(true);
+    try {
+      const isEmail = ownerInput.includes("@");
+      const res = await linkMerchantUser(
+        merchant.id,
+        isEmail ? { email: ownerInput.trim() } : { userId: ownerInput.trim() },
+      );
+      setCurrentOwnerId(res.ownerUserId);
+      toast.success("Merchant successfully linked to user account");
+      onUpdate({ ...merchant, ownerUserId: res.ownerUserId });
+      setOwnerInput("");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to link user account";
+      toast.error(msg);
+    } finally {
+      setLinking(false);
     }
   }
 
@@ -161,6 +186,46 @@ export function MerchantDrawer({ merchant, onClose, onUpdate }: MerchantDrawerPr
                   <span className="text-text-primary ml-2 font-mono">{whatsappDisplay}</span>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Owner Account Link (FR-09.3) */}
+          <div className="border-hairline bg-canvas rounded-md border p-3">
+            <div className="flex items-center justify-between">
+              <div className="text-text-primary flex items-center gap-1.5 text-xs font-semibold">
+                <Users className="text-azure h-3.5 w-3.5" />
+                <span>Owner Account</span>
+              </div>
+              {currentOwnerId ? (
+                <span className="border-azure/30 bg-azure/10 text-azure inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px]">
+                  Linked: {currentOwnerId.slice(0, 8)}...
+                </span>
+              ) : (
+                <span className="bg-surface-elevated text-text-muted rounded px-1.5 py-0.5 text-[10px]">
+                  Unclaimed
+                </span>
+              )}
+            </div>
+
+            <div className="mt-2.5 space-y-2">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={ownerInput}
+                  onChange={(e) => setOwnerInput(e.target.value)}
+                  placeholder="User email or user ID..."
+                  className="border-hairline bg-surface text-text-primary focus:border-azure flex-1 rounded border px-2 py-1 text-xs focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleLinkOwner}
+                  disabled={linking || !ownerInput.trim()}
+                  className="border-azure/40 bg-azure/10 text-azure hover:bg-azure/20 inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50"
+                >
+                  {linking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Link2 className="h-3 w-3" />}
+                  <span>Link</span>
+                </button>
+              </div>
             </div>
           </div>
 

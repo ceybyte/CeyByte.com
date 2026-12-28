@@ -69,7 +69,7 @@ export function AdminShell({ children }: AdminShellProps) {
             feedback: overview?.openTickets,
           }}
         />
-        <main className="min-w-0 flex-1 overflow-x-auto p-4 sm:p-6 lg:p-10">
+        <main className="admin-content min-w-0 flex-1 overflow-x-auto p-4 sm:p-6 lg:p-10">
           <AdminOverviewContext.Provider value={{ data: overview, refresh }}>
             {failed && (
               <p role="alert">

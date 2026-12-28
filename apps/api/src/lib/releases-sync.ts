@@ -1,3 +1,4 @@
+import { alertReleaseFailure } from "./release-notifications";
 import { Manifest } from "@cbpos/shared/schemas/manifest";
 import { auditInsert } from "./audit";
 import { makeDb } from "./db";
@@ -21,6 +22,7 @@ export async function syncReleases(
     result = await runSync(env, trigger, expectedVersion);
     return result;
   } finally {
+    await alertReleaseFailure(env, result);
     try {
       await env.CACHE_KV.put("release:health", JSON.stringify({ ...result, trigger, checkedAt: Date.now() }));
     } catch (error) {
