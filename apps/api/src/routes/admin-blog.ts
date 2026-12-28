@@ -87,7 +87,7 @@ export const adminBlogRoutes = new Hono<AppEnv>()
         .select()
         .from(blogPosts)
         .where(whereClause)
-        .orderBy(desc(blogPosts.createdAt))
+        .orderBy(desc(blogPosts.createdAt), desc(blogPosts.id))
         .limit(limit)
         .offset(offset),
       db.select({ count: count() }).from(blogPosts).where(whereClause),
@@ -161,7 +161,10 @@ export const adminBlogRoutes = new Hono<AppEnv>()
 
     const id = crypto.randomUUID();
     const now = new Date();
-    const pubDate = publishedAt ? new Date(publishedAt) : status === "published" ? now : null;
+    if (status === "scheduled" && !(publishedAt && Date.parse(publishedAt) > Date.now()))
+      return c.json({ ok: false, error: "FUTURE_DATE_REQUIRED" }, 400);
+    const pubDate =
+      status === "scheduled" && publishedAt ? new Date(publishedAt) : status === "published" ? now : null;
 
     await db.insert(blogPosts).values({
       id,
@@ -196,6 +199,7 @@ export const adminBlogRoutes = new Hono<AppEnv>()
       },
     });
 
+    if (status === "published") await triggerRebuild(c.env, "admin_blog_create");
     return c.json(
       {
         ok: true,
@@ -270,9 +274,21 @@ export const adminBlogRoutes = new Hono<AppEnv>()
     if (parsed.data.status !== undefined) {
       updateData.status = parsed.data.status;
     }
-    if (parsed.data.publishedAt !== undefined) {
-      updateData.publishedAt = parsed.data.publishedAt ? new Date(parsed.data.publishedAt) : null;
-    }
+    const nextStatus = parsed.data.status ?? existing.status;
+    if (nextStatus === "scheduled") {
+      const when =
+        parsed.data.publishedAt === undefined
+          ? existing.publishedAt
+          : parsed.data.publishedAt
+            ? new Date(parsed.data.publishedAt)
+            : null;
+      if (!when || !(when.getTime() > Date.now()))
+        return c.json({ ok: false, error: "FUTURE_DATE_REQUIRED" }, 400);
+      updateData.publishedAt = when;
+    } else if (nextStatus === "published") {
+      updateData.publishedAt =
+        existing.status === "published" && existing.publishedAt ? existing.publishedAt : new Date();
+    } else updateData.publishedAt = null;
 
     await db.update(blogPosts).set(updateData).where(eq(blogPosts.id, id));
 
@@ -287,6 +303,8 @@ export const adminBlogRoutes = new Hono<AppEnv>()
       },
     });
 
+    if (nextStatus === "published" || existing.status === "published")
+      await triggerRebuild(c.env, "admin_blog_update");
     const updated = await db.select().from(blogPosts).where(eq(blogPosts.id, id)).get();
 
     return c.json({
@@ -307,7 +325,7 @@ export const adminBlogRoutes = new Hono<AppEnv>()
     }
 
     const now = new Date();
-    const publishedAt = post.publishedAt || now;
+    const publishedAt = (post.status === "published" && post.publishedAt) || now;
 
     await db
       .update(blogPosts)
@@ -352,6 +370,7 @@ export const adminBlogRoutes = new Hono<AppEnv>()
     }
 
     await db.delete(blogPosts).where(eq(blogPosts.id, id));
+    if (post.status === "published") await triggerRebuild(c.env, "admin_blog_delete");
 
     await auditInsert(db, {
       actorUserId: user?.id ?? null,

@@ -7,16 +7,21 @@ import { Loader2 } from "lucide-react";
 
 export default function AdminBlogPage() {
   const [posts, setPosts] = useState<AdminBlogPost[]>([]);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     async function load() {
       try {
-        const res = await fetchAdminBlogPosts();
-        setPosts(res.items);
+        const all: AdminBlogPost[] = [];
+        while (true) {
+          const res = await fetchAdminBlogPosts({ offset: all.length });
+          all.push(...res.items);
+          if (!res.items.length || all.length >= res.total) break;
+        }
+        setPosts(all);
       } catch {
-        // Dev fallback if API not running
-        setPosts([]);
+        setFailed(true);
       } finally {
         setLoading(false);
       }
@@ -24,6 +29,15 @@ export default function AdminBlogPage() {
     load();
   }, []);
 
+  if (failed)
+    return (
+      <p role="alert">
+        Could not load articles.{" "}
+        <button className="underline" onClick={() => window.location.reload()}>
+          Retry
+        </button>
+      </p>
+    );
   if (loading) {
     return (
       <div className="flex min-h-[300px] items-center justify-center">

@@ -76,6 +76,31 @@ describe("Admin Blog Management API (/api/admin/blog)", () => {
   it("supports full CRUD for blog posts with validation and reading time calculation", async () => {
     const cookie = await getAdminCookie();
 
+    expect((await call("/admin/release-health")).status).toBe(404);
+    expect((await call("/admin/release-health", { cookie })).status).toBe(200);
+    const scheduled = {
+      title: "Upcoming",
+      slug: "upcoming",
+      locale: "si",
+      translationKey: "test-launch",
+      excerpt: "Upcoming",
+      bodyMd: "Details",
+      status: "scheduled",
+    };
+    for (const publishedAt of [
+      null,
+      "invalid",
+      new Date(0).toISOString(),
+      new Date(Date.now() + 86400000).toISOString(),
+    ]) {
+      const response = await call("/admin/blog/posts", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({ ...scheduled, publishedAt }),
+      });
+      expect(response.status).toBe(publishedAt && Date.parse(publishedAt) > Date.now() ? 201 : 400);
+    }
+    await env.DB.prepare("DELETE FROM blog_posts WHERE slug='upcoming'").run();
     // 1. Create a draft post
     const createRes = await call("/admin/blog/posts", {
       method: "POST",

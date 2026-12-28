@@ -17,7 +17,7 @@ export function generateStaticParams(): Array<{ id: string }> {
       }
     }
   } catch {
-    params.push({ id: "edit" });
+    return params;
   }
   return params;
 }
