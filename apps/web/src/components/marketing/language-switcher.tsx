@@ -15,7 +15,15 @@ const LANGUAGES: Record<Locale, { short: string; full: string }> = {
   ta: { short: "தமி", full: "தமிழ்" },
 };
 
-export function LanguageSwitcher({ className, ariaLabel }: { className?: string; ariaLabel?: string }) {
+export function LanguageSwitcher({
+  className,
+  ariaLabel,
+  onSwitch,
+}: {
+  className?: string;
+  ariaLabel?: string;
+  onSwitch?: () => void;
+}) {
   const t = useTranslations("nav");
   const locale = useLocale() as Locale;
   const router = useRouter();
@@ -30,6 +38,7 @@ export function LanguageSwitcher({ className, ariaLabel }: { className?: string;
     // Preserve query parameters (01-PRD §FR-01.3).
     const search = typeof window !== "undefined" ? window.location.search : "";
     const target = `${pathname}${search}`;
+    onSwitch?.();
     router.replace(target, { locale: next });
   }
 

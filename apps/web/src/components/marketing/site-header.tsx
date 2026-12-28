@@ -5,7 +5,7 @@
 // Mobile: Logo | language switcher | hamburger → Drawer nav.
 // The Download CTA hides while the hero CTA is in view (IntersectionObserver on #hero-cta, Phase 5).
 import { useLocale, useTranslations } from "next-intl";
-import { Download, LayoutDashboard } from "lucide-react";
+import { Download, LayoutDashboard, LogIn } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/brand/theme-toggle";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,7 @@ export function SiteHeader() {
       className="border-hairline-grid bg-surface sticky top-0 z-40 min-h-16 w-full"
       aria-label="Site header"
     >
-      <div className="mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-5 sm:px-8 lg:px-12">
+      <div className="mx-auto flex min-h-16 max-w-[1536px] items-center gap-2 px-5 sm:px-6 xl:px-4 2xl:px-8">
         {/* Logo */}
         <Link
           href="/"
@@ -47,17 +47,14 @@ export function SiteHeader() {
         </Link>
 
         {/* Desktop nav */}
-        <nav
-          aria-label={t("ariaLabel")}
-          className="hidden flex-1 items-center gap-1 xl:flex [html:not([lang=en])_&]:max-2xl:hidden"
-        >
+        <nav aria-label={t("ariaLabel")} className="hidden flex-1 flex-wrap items-center xl:flex 2xl:gap-1">
           {navLinks.map(({ href, label }) => {
             const isActive = pathname === href || pathname.startsWith(href + "/");
             return (
               <Link
                 key={href}
                 href={href}
-                className={`relative px-2 py-2 text-sm transition-all duration-[--dur-hover] ${
+                className={`relative px-1.5 py-2 text-[13px] whitespace-nowrap transition-all duration-[--dur-hover] 2xl:px-2 2xl:text-sm ${
                   isActive
                     ? "text-text font-semibold"
                     : "text-muted hover:text-text hover:bg-surface-elevated/40"
@@ -73,7 +70,7 @@ export function SiteHeader() {
         </nav>
 
         {/* Right cluster */}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 2xl:gap-2">
           <LanguageSwitcher className="hidden sm:flex" />
 
           <ThemeToggle toLight="Switch to light theme" toDark="Switch to dark theme" />
@@ -85,22 +82,18 @@ export function SiteHeader() {
                 variant="secondary"
                 size="sm"
                 asChild
-                className="hidden items-center gap-1.5 xl:inline-flex [html:not([lang=en])_&]:max-2xl:hidden"
+                className="hidden items-center gap-1.5 xl:inline-flex"
               >
-                <Link href="/dashboard">
+                <Link href="/dashboard" title={t("dashboard")}>
                   <LayoutDashboard className="size-3.5" />
-                  <span>{t("dashboard")}</span>
+                  <span className="[[lang=ta]_&]:max-[1366px]:sr-only">{t("dashboard")}</span>
                 </Link>
               </Button>
             ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                asChild
-                className="hidden xl:inline-flex [html:not([lang=en])_&]:max-2xl:hidden"
-              >
-                <Link href="/login">
-                  <span>{t("signIn")}</span>
+              <Button variant="ghost" size="sm" asChild className="hidden xl:inline-flex">
+                <Link href="/login" title={t("signIn")}>
+                  <LogIn className="hidden size-4 [[lang=ta]_&]:max-[1366px]:block" />
+                  <span className="[[lang=ta]_&]:max-[1366px]:sr-only">{t("signIn")}</span>
                 </Link>
               </Button>
             ))}
@@ -110,7 +103,7 @@ export function SiteHeader() {
             variant="primary"
             size="sm"
             id="header-download-cta"
-            className="hidden xl:inline-flex [html:not([lang=en])_&]:max-2xl:hidden"
+            className="hidden xl:inline-flex"
             asChild
           >
             <a
