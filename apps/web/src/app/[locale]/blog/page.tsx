@@ -48,15 +48,17 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
     <div className="bg-background min-h-screen pb-20">
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-8 md:py-12">
         {/* Header Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="max-w-2xl space-y-3">
+        <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2">
+          <div className="contents">
             <h1 className="text-foreground text-3xl font-extrabold tracking-tight md:text-6xl lg:text-7xl">
               {t("title")}
             </h1>
-            <p className="text-muted text-base leading-relaxed md:text-lg">{t("lead")}</p>
+            <p className="text-muted col-span-full row-start-2 max-w-2xl text-base leading-relaxed md:text-lg">
+              {t("lead")}
+            </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="col-start-2 row-start-1 flex items-center gap-3">
             <a
               href={`/${locale}/blog/rss.xml`}
               target="_blank"

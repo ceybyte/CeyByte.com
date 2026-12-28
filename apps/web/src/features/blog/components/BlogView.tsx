@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import React, { useState, useMemo } from "react";
 import { TagFilterBar } from "./TagFilterBar";
 import { FeaturedPostCard } from "./FeaturedPostCard";
@@ -21,6 +22,11 @@ export interface BlogViewProps {
 }
 
 export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: BlogViewProps) {
+  const t = useTranslations("blog");
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLocaleLowerCase();
+  const matches = (post: BlogPost) =>
+    [post.title, post.excerpt, ...post.tags].join(" ").toLocaleLowerCase().includes(term);
   const [activeTag, setActiveTag] = useState<string>("all");
 
   const featured = useMemo(() => {
@@ -37,45 +43,73 @@ export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: 
     return posts.filter((p) => p.tags.some((t) => t.toLowerCase() === tagLower));
   }, [posts, activeTag]);
 
-  const englishPosts = alsoInEnglishPosts.filter(
-    (post) => activeTag === "all" || post.tags.some((tag) => tag.toLowerCase() === activeTag),
-  );
+  const englishPosts = alsoInEnglishPosts
+    .filter(matches)
+    .filter((post) => activeTag === "all" || post.tags.some((tag) => tag.toLowerCase() === activeTag));
 
   // When activeTag is "all", we separate the featured hero from the grid
   const gridPosts = useMemo(() => {
-    if (activeTag === "all" && featured) {
+    if (!term && activeTag === "all" && featured) {
       return filteredPosts.filter((p) => p.id !== featured.id);
     }
     return filteredPosts;
-  }, [filteredPosts, activeTag, featured]);
+  }, [filteredPosts, activeTag, featured, term]).filter(matches);
 
   return (
     <div className="space-y-10">
       {/* Tag Filters */}
-      <TagFilterBar activeTag={activeTag} onSelectTag={setActiveTag} tags={tagItems} />
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <TagFilterBar
+          activeTag={activeTag}
+          onSelectTag={setActiveTag}
+          tags={tagItems.filter(
+            (t) =>
+              t.key === "all" ||
+              [...posts, ...alsoInEnglishPosts].some((p) =>
+                p.tags.some((tag) => tag.toLowerCase() === t.key),
+              ),
+          )}
+        />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={t("searchPosts")}
+          aria-label={t("searchPosts")}
+          className="bg-surface border-hairline min-h-11 w-full rounded-lg border px-4 text-base sm:w-64"
+        />
+      </div>
 
       {/* Featured Hero (shown only on 'all' filter and when posts exist) */}
-      {activeTag === "all" && featured && (
+      {!term && activeTag === "all" && featured && (
         <FeaturedPostCard
           post={featured}
           locale={locale}
           featuredLabel={copy.featured}
-          readMoreLabel={copy.readMore}
+          readingTimeLabel={t("readingTime", { minutes: featured.readingMinutes })}
+          readMoreLabel={t("readArticle")}
         />
       )}
 
       {/* Empty State */}
-      {filteredPosts.length === 0 && englishPosts.length === 0 && (
-        <div className="border-hairline bg-surface/70 rounded-2xl border p-12 text-center shadow-xs backdrop-blur-sm">
-          <p className="text-muted text-sm">{copy.empty}</p>
-        </div>
-      )}
+      {gridPosts.length === 0 &&
+        (term.length > 0 || activeTag !== "all" || !featured) &&
+        englishPosts.length === 0 && (
+          <div className="border-hairline bg-surface/70 rounded-2xl border p-12 text-center shadow-xs backdrop-blur-sm">
+            <p className="text-muted text-sm">{copy.empty}</p>
+          </div>
+        )}
 
       {/* Main Grid */}
       {gridPosts.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-7 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
           {gridPosts.map((post) => (
-            <PostCard key={post.id} post={post} locale={locale} />
+            <PostCard
+              readingTimeLabel={t("readingTime", { minutes: post.readingMinutes })}
+              key={post.id}
+              post={post}
+              locale={locale}
+            />
           ))}
         </div>
       )}
@@ -93,9 +127,15 @@ export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: 
             <p className="text-muted text-xs">{copy.alsoInEnglishLead}</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-7 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
             {englishPosts.map((post) => (
-              <PostCard key={post.id} post={post} locale={locale} isAlsoInEnglish={true} />
+              <PostCard
+                readingTimeLabel={t("readingTime", { minutes: post.readingMinutes })}
+                key={post.id}
+                post={post}
+                locale={locale}
+                isAlsoInEnglish={true}
+              />
             ))}
           </div>
         </section>

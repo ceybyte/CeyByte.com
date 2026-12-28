@@ -17,12 +17,14 @@ export function DonationsTab({ locale, copy }: DonationsTabProps) {
   const [donations, setDonations] = useState<DashboardDonation[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+  const [revision, retry] = useState(0);
   useEffect(() => {
     fetchMyDonations()
       .then((d) => setDonations(d))
-      .catch(() => setDonations([]))
+      .catch(() => setFailed(true))
       .finally(() => setLoading(false));
-  }, []);
+  }, [revision]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -48,7 +50,7 @@ export function DonationsTab({ locale, copy }: DonationsTabProps) {
   };
 
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-foreground text-xl font-bold tracking-tight">{copy.donationsTitle}</h2>
@@ -71,8 +73,22 @@ export function DonationsTab({ locale, copy }: DonationsTabProps) {
           <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
           <span className="text-xs">Loading donations...</span>
         </div>
+      ) : failed ? (
+        <p role="alert">
+          Couldn’t load your donations.{" "}
+          <button
+            className="min-h-11 underline"
+            onClick={() => {
+              setLoading(true);
+              setFailed(false);
+              retry((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
+        </p>
       ) : donations.length === 0 ? (
-        <div className="bg-card border-border rounded-lg border p-12 text-center">
+        <div className="bg-card border-border rounded-lg border px-4 py-12 text-center">
           <HeartHandshake className="text-muted-foreground/60 mx-auto mb-3 h-8 w-8" />
           <p className="text-foreground mb-1 text-sm font-medium">No donations yet</p>
           <p className="text-muted-foreground mx-auto mb-5 max-w-sm text-xs">
@@ -92,8 +108,8 @@ export function DonationsTab({ locale, copy }: DonationsTabProps) {
               key={d.id}
               className="hover:bg-secondary/30 flex flex-col justify-between gap-3 p-4 transition sm:flex-row sm:items-center"
             >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
+              <div className="min-w-0 space-y-1 [overflow-wrap:anywhere]">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-foreground font-mono text-xs font-semibold">{d.referenceCode}</span>
                   <span
                     className={`rounded border px-1.5 py-0.5 font-mono text-[10px] tracking-wider uppercase ${getStatusBadge(d.status)}`}

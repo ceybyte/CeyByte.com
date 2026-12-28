@@ -26,6 +26,17 @@ describe("S10 Blog UI Components", () => {
     updatedAt: "2026-10-21T00:00:00.000Z",
   };
 
+  test("every preview has artwork even with a screenshot or an unknown topic", () => {
+    const post = { ...mockPost, coverImageKey: "/pos/en-credit.png" };
+    for (const card of [
+      <PostCard key="a" post={post} locale="en" />,
+      <FeaturedPostCard key="b" post={post} locale="en" />,
+    ]) {
+      const html = renderToString(card);
+      expect(html).toContain("/journal/");
+      expect(html).not.toContain("/pos/");
+    }
+  });
   test("TagFilterBar exposes the selected category and adheres to green button rule", () => {
     const html = renderToString(
       <TagFilterBar

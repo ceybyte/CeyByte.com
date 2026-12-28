@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Artwork } from "./Artwork";
 import React from "react";
 import Link from "next/link";
 
@@ -27,19 +27,9 @@ export function PostCard({ post, locale, readingTimeLabel, isAlsoInEnglish = fal
   const timeLabel = readingTimeLabel || `${post.readingMinutes} min read`;
 
   return (
-    <article className="group relative flex flex-col justify-between py-4">
-      <div className="space-y-3">
-        {post.coverImageKey?.startsWith("/pos/") && (
-          <div className="bg-surface relative aspect-[16/10] overflow-hidden">
-            <Image
-              src={post.coverImageKey}
-              alt={post.coverAlt ?? ""}
-              fill
-              unoptimized
-              className="object-contain"
-            />
-          </div>
-        )}
+    <article className="group relative flex flex-col justify-between">
+      <div className="space-y-4">
+        <Artwork post={post} />
         {/* Meta Strip */}
         <div className="text-muted flex items-center justify-between text-sm">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -50,14 +40,14 @@ export function PostCard({ post, locale, readingTimeLabel, isAlsoInEnglish = fal
         </div>
 
         {/* Title */}
-        <h3 className="text-foreground group-hover:text-azure-text text-lg font-bold tracking-tight transition-colors">
+        <h3 className="text-foreground group-hover:text-azure-text text-xl leading-snug font-bold tracking-tight transition-colors">
           <Link href={postUrl} className="after:absolute after:inset-0 focus-visible:underline">
             {post.title}
           </Link>
         </h3>
 
         {/* Excerpt */}
-        <p className="text-muted line-clamp-3 text-base leading-relaxed">{post.excerpt}</p>
+        <p className="text-muted line-clamp-2 text-base leading-relaxed">{post.excerpt}</p>
       </div>
 
       <p className="text-muted mt-4 text-sm">{dateFormatted}</p>
