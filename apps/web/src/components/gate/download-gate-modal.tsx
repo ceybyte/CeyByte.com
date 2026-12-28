@@ -10,7 +10,12 @@ import {
   type District,
   type LocationSource,
 } from "@cbpos/shared/enums";
-import { Step1ShopSchema, DownloadGateSchema } from "@cbpos/shared/schemas/download-gate";
+import {
+  PersonalStepSchema,
+  PersonalDownloadSchema,
+  Step1ShopSchema,
+  DownloadGateSchema,
+} from "@cbpos/shared/schemas/download-gate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -30,6 +35,8 @@ export function DownloadGateModal() {
   const locale = useLocale();
   const t = useTranslations("gate");
   const tErrors = useTranslations("errors");
+  const [personal, setPersonal] = useState(false);
+  const [marketingConsent, setMarketing] = useState(false);
   const tCat = useTranslations("categories");
   const tDist = useTranslations("districts");
 
@@ -64,8 +71,8 @@ export function DownloadGateModal() {
   const [sameAsPhone, setSameAsPhone] = useState(false);
 
   // Step 2 states
-  const [district, setDistrict] = useState<District | "">("colombo");
-  const [city, setCity] = useState("Colombo 01");
+  const [district, setDistrict] = useState<District | "">("");
+  const [city, setCity] = useState("");
   const [lat, setLat] = useState(6.9271);
   const [lng, setLng] = useState(79.8612);
   const [locationSource, setLocationSource] = useState<LocationSource>("city_centroid");
@@ -125,7 +132,7 @@ export function DownloadGateModal() {
         whatsapp: sameAsPhone ? phone : whatsapp || undefined,
       };
 
-      const parse = Step1ShopSchema.safeParse(input);
+      const parse = personal ? PersonalStepSchema.safeParse(input) : Step1ShopSchema.safeParse(input);
       if (!parse.success) {
         const fieldErrors: Record<string, string> = {};
         for (const issue of parse.error.issues) {
@@ -140,10 +147,10 @@ export function DownloadGateModal() {
         return;
       }
 
-      setStep1Draft(parse.data);
+      setStep1Draft(personal ? null : parse.data);
       setStep(2);
     },
-    [fullName, shopName, category, phone, whatsapp, sameAsPhone, setStep1Draft, setStep, tErrors],
+    [personal, fullName, shopName, category, phone, whatsapp, sameAsPhone, setStep1Draft, setStep, tErrors],
   );
 
   const handleStep2Submit = useCallback(
@@ -169,7 +176,9 @@ export function DownloadGateModal() {
         turnstileToken,
       };
 
-      const parse = DownloadGateSchema.safeParse(payload);
+      const parse = personal
+        ? PersonalDownloadSchema.safeParse({ ...payload, personal })
+        : DownloadGateSchema.safeParse(payload);
       if (!parse.success) {
         const fieldErrors: Record<string, string> = {};
         for (const issue of parse.error.issues) {
@@ -195,7 +204,7 @@ export function DownloadGateModal() {
             "content-type": "application/json",
             accept: "application/json",
           },
-          body: JSON.stringify(payload),
+          body: JSON.stringify({ ...parse.data, marketingConsent }),
         });
 
         const json = await res.json();
@@ -229,6 +238,8 @@ export function DownloadGateModal() {
       }
     },
     [
+      personal,
+      marketingConsent,
       fullName,
       shopName,
       category,
@@ -292,10 +303,30 @@ export function DownloadGateModal() {
           <form key={step} onSubmit={handleStep1Submit} className="gate-form">
             <div data-lenis-prevent className="gate-fields">
               <div>
-                <h2 className="text-display text-text text-xl font-bold sm:text-2xl">{t("s1.title")}</h2>
-                <p className="text-text-muted mt-1 text-xs leading-relaxed sm:text-sm">{t("s1.lead")}</p>
+                <h2 className="text-display text-text text-xl font-bold sm:text-2xl">
+                  {personal ? t("personalTitle") : t("s1.title")}
+                </h2>
+                <p className="text-text-muted mt-1 text-xs leading-relaxed sm:text-sm">
+                  {personal ? t("personalLead") : t("s1.lead")}
+                </p>
               </div>
-
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0"
+                  name="personal"
+                  value="true"
+                  checked={personal}
+                  onChange={(e) => {
+                    setPersonal(e.target.checked);
+                    setDistrict("");
+                    setCity("");
+                    setIsPublicOnMap(false);
+                    setErrors({});
+                  }}
+                />
+                {t("personal")}
+              </label>
               {/* Full Name */}
               <div className="space-y-1.5">
                 <Label htmlFor="gate-fullName" className="text-xs font-medium">
@@ -312,47 +343,49 @@ export function DownloadGateModal() {
                 />
                 {errors.fullName && <p className="text-error text-xs">{errors.fullName}</p>}
               </div>
+              {!personal && (
+                <>
+                  {/* Shop Name */}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="gate-shopName" className="text-xs font-medium">
+                      {t("shopName.label")}
+                    </Label>
+                    <Input
+                      id="gate-shopName"
+                      name="shopName"
+                      value={shopName}
+                      onChange={(e) => setShopName(e.target.value)}
+                      placeholder={t("shopName.placeholder")}
+                      aria-invalid={!!errors.shopName}
+                    />
+                    {errors.shopName && <p className="text-error text-xs">{errors.shopName}</p>}
+                  </div>
 
-              {/* Shop Name */}
-              <div className="space-y-1.5">
-                <Label htmlFor="gate-shopName" className="text-xs font-medium">
-                  {t("shopName.label")}
-                </Label>
-                <Input
-                  id="gate-shopName"
-                  name="shopName"
-                  value={shopName}
-                  onChange={(e) => setShopName(e.target.value)}
-                  placeholder={t("shopName.placeholder")}
-                  aria-invalid={!!errors.shopName}
-                />
-                {errors.shopName && <p className="text-error text-xs">{errors.shopName}</p>}
-              </div>
-
-              {/* Category Select */}
-              <div className="space-y-1.5">
-                <Label htmlFor="gate-category" className="text-xs font-medium">
-                  {t("category.label")}
-                </Label>
-                <Select value={category} onValueChange={(val) => setCategory(val as BusinessCategory)}>
-                  <SelectTrigger
-                    className="min-h-11 w-full text-base"
-                    id="gate-category"
-                    aria-invalid={!!errors.category}
-                  >
-                    <SelectValue placeholder={t("category.label")} />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-60">
-                    {BUSINESS_CATEGORIES.map((cat) => (
-                      <SelectItem key={cat} value={cat}>
-                        {tCat(cat)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {errors.category && <p className="text-error text-xs">{errors.category}</p>}
-              </div>
-
+                  {/* Category Select */}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="gate-category" className="text-xs font-medium">
+                      {t("category.label")}
+                    </Label>
+                    <Select value={category} onValueChange={(val) => setCategory(val as BusinessCategory)}>
+                      <SelectTrigger
+                        className="min-h-11 w-full text-base"
+                        id="gate-category"
+                        aria-invalid={!!errors.category}
+                      >
+                        <SelectValue placeholder={t("category.label")} />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-60">
+                        {BUSINESS_CATEGORIES.map((cat) => (
+                          <SelectItem key={cat} value={cat}>
+                            {tCat(cat)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.category && <p className="text-error text-xs">{errors.category}</p>}
+                  </div>
+                </>
+              )}
               {/* Phone Number */}
               <div className="space-y-1.5">
                 <Label htmlFor="gate-phone" className="text-xs font-medium">
@@ -377,43 +410,46 @@ export function DownloadGateModal() {
                 <p className="text-text-muted text-[11px]">{t("phone.help")}</p>
                 {errors.phone && <p className="text-error text-xs">{errors.phone}</p>}
               </div>
-
-              {/* WhatsApp Number (Optional) */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="gate-whatsapp" className="text-xs font-medium">
-                    {t("whatsapp.label")}
-                  </Label>
-                  <label className="text-text-muted hover:text-text flex cursor-pointer items-center gap-1.5 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={sameAsPhone}
-                      onChange={(e) => setSameAsPhone(e.target.checked)}
-                      className="accent-primary size-3.5 rounded"
-                    />
-                    <span>{t("whatsapp.same")}</span>
-                  </label>
-                </div>
-                {!sameAsPhone && (
-                  <div className="relative flex rounded-md">
-                    <span className="border-hairline bg-surface-elevated text-text-muted inline-flex items-center rounded-l-md border border-r-0 px-3 font-mono text-xs select-none">
-                      +94
-                    </span>
-                    <Input
-                      id="gate-whatsapp"
-                      name="whatsapp"
-                      type="tel"
-                      data-ph-no-capture="true"
-                      value={whatsapp}
-                      onChange={(e) => setWhatsapp(e.target.value)}
-                      placeholder="77 123 4567"
-                      className="rounded-l-none"
-                      aria-invalid={!!errors.whatsapp}
-                    />
+              {!personal && (
+                <>
+                  {/* WhatsApp Number (Optional) */}
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="gate-whatsapp" className="text-xs font-medium">
+                        {t("whatsapp.label")}
+                      </Label>
+                      <label className="text-text-muted hover:text-text flex cursor-pointer items-center gap-1.5 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={sameAsPhone}
+                          onChange={(e) => setSameAsPhone(e.target.checked)}
+                          className="accent-primary size-3.5 rounded"
+                        />
+                        <span>{t("whatsapp.same")}</span>
+                      </label>
+                    </div>
+                    {!sameAsPhone && (
+                      <div className="relative flex rounded-md">
+                        <span className="border-hairline bg-surface-elevated text-text-muted inline-flex items-center rounded-l-md border border-r-0 px-3 font-mono text-xs select-none">
+                          +94
+                        </span>
+                        <Input
+                          id="gate-whatsapp"
+                          name="whatsapp"
+                          type="tel"
+                          data-ph-no-capture="true"
+                          value={whatsapp}
+                          onChange={(e) => setWhatsapp(e.target.value)}
+                          placeholder="77 123 4567"
+                          className="rounded-l-none"
+                          aria-invalid={!!errors.whatsapp}
+                        />
+                      </div>
+                    )}
+                    {errors.whatsapp && <p className="text-error text-xs">{errors.whatsapp}</p>}
                   </div>
-                )}
-                {errors.whatsapp && <p className="text-error text-xs">{errors.whatsapp}</p>}
-              </div>
+                </>
+              )}{" "}
             </div>
             <div className="gate-actions">
               <Button type="submit" variant="primary" size="lg" className="w-full">
@@ -428,7 +464,9 @@ export function DownloadGateModal() {
           <form key={step} onSubmit={handleStep2Submit} className="gate-form">
             <div data-lenis-prevent className="gate-fields">
               <div>
-                <h2 className="text-display text-text text-xl font-bold sm:text-2xl">{t("s2.title")}</h2>
+                <h2 className="text-display text-text text-xl font-bold sm:text-2xl">
+                  {personal ? t("region") : t("s2.title")}
+                </h2>
               </div>
 
               {/* District & City Dropdowns */}
@@ -454,7 +492,7 @@ export function DownloadGateModal() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="gate-city" className="text-xs font-medium">
-                    {t("city.label")}
+                    {t("city.label")} {personal && "(" + t("optionalTown") + ")"}
                   </Label>
                   <Input
                     id="gate-city"
@@ -468,34 +506,52 @@ export function DownloadGateModal() {
                 </div>
               </div>
 
-              {/* MiniMap Interactive Sri Lanka Map */}
-              <MiniMap
-                lat={lat}
-                lng={lng}
-                onChange={({ lat: newLat, lng: newLng, source }) => {
-                  setLat(newLat);
-                  setLng(newLng);
-                  setLocationSource(source);
-                }}
-                error={errors.lat || errors.lng}
-              />
-
-              {/* Public Map Opt-in Checkbox (Defaults to False) */}
-              <div className="border-hairline bg-surface-elevated rounded-md border p-3">
-                <label className="flex cursor-pointer items-start gap-2.5">
-                  <Checkbox
-                    id="gate-public"
-                    checked={isPublicOnMap}
-                    onCheckedChange={(checked) => setIsPublicOnMap(checked === true)}
-                    className="mt-0.5"
+              {!personal && (
+                <>
+                  {/* MiniMap Interactive Sri Lanka Map */}
+                  <MiniMap
+                    lat={lat}
+                    lng={lng}
+                    onChange={({ lat: newLat, lng: newLng, source }) => {
+                      setLat(newLat);
+                      setLng(newLng);
+                      setLocationSource(source);
+                    }}
+                    error={errors.lat || errors.lng}
                   />
-                  <div className="text-xs">
-                    <span className="text-text block font-semibold">{t("public.label")}</span>
-                    <span className="text-text-muted mt-0.5 block leading-relaxed">{t("public.help")}</span>
-                  </div>
-                </label>
-              </div>
 
+                  {/* Public Map Opt-in Checkbox (Defaults to False) */}
+                  <div className="border-hairline bg-surface-elevated rounded-md border p-3">
+                    <label className="flex cursor-pointer items-start gap-2.5">
+                      <Checkbox
+                        id="gate-public"
+                        checked={isPublicOnMap}
+                        onCheckedChange={(checked) => setIsPublicOnMap(checked === true)}
+                        className="mt-0.5"
+                      />
+                      <div className="text-xs">
+                        <span className="text-text block font-semibold">{t("public.label")}</span>
+                        <span className="text-text-muted mt-0.5 block leading-relaxed">
+                          {t("public.help")}
+                        </span>
+                      </div>
+                    </label>
+                  </div>
+                </>
+              )}
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-5 shrink-0"
+                  name="marketingConsent"
+                  value="true"
+                  checked={marketingConsent}
+                  onChange={(e) => {
+                    setMarketing(e.target.checked);
+                  }}
+                />
+                {t("marketing")}
+              </label>
               {/* Terms & As-is Statement Checkbox (Required) */}
               <div className="border-hairline bg-surface-elevated rounded-md border p-3">
                 <label className="flex cursor-pointer items-start gap-2.5">
@@ -596,7 +652,9 @@ export function DownloadGateModal() {
         data-lenis-prevent
       >
         <DialogTitle className="sr-only">CB POS</DialogTitle>
-        <DialogDescription className="sr-only">{t("s1.title")}</DialogDescription>
+        <DialogDescription className="sr-only">
+          {personal ? t("personalTitle") : t("s1.title")}
+        </DialogDescription>
         <div ref={panel} className="gate-frame">
           {renderContent()}
         </div>

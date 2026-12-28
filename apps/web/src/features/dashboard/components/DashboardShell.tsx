@@ -14,6 +14,7 @@ export interface DashboardContextValue {
   emptyCopy: {
     emptyTitle: string;
     emptyBody: string;
+    addShop?: string;
   };
   onListingUpdated: (updated: MerchantListing) => void;
   refreshListing: () => Promise<void>;
@@ -35,6 +36,7 @@ interface DashboardShellProps {
   copy: {
     emptyTitle: string;
     emptyBody: string;
+    addShop?: string;
   };
 }
 

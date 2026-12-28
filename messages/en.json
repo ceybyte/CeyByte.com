@@ -330,6 +330,14 @@
     }
   },
   "gate": {
+    "personal": "Personal use — I don’t own a shop yet",
+    "personalTitle": "Your details",
+    "personalLead": "We use your district to understand where CB POS is used. Your details stay private. You can add a shop later in your dashboard.",
+    "marketing": "Send me CB POS news and offers by phone or SMS (optional).",
+    "addShop": "Add my shop",
+    "region": "Your district",
+    "optionalTown": "optional",
+
     "step": "Step {n} of 2",
     "s1": {
       "title": "Tell us a little about your shop",
@@ -909,7 +917,7 @@
     },
     "empty": {
       "title": "There's no shop linked to this account yet",
-      "body": "Download CB POS from this browser to add your shop, or contact us if you've already registered it."
+      "body": "You can use CB POS without a shop. Add one here when you’re ready, or claim an existing listing."
     },
     "tickets": {
       "title": "My tickets"
