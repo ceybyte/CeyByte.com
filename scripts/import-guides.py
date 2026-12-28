@@ -45,3 +45,5 @@ for lang in ('en','si','ta'):
     pdf = docs / ('UserGuide' + ('' if lang == 'en' else '_'+lang) + '.pdf')
     shutil.copyfile(pdf,public/(lang+'.pdf'))
 (root/'content/user-guide.json').write_text(json.dumps(articles,ensure_ascii=False,indent=2)+'\n')
+
+(root/'apps/web/src/lib/guide-version.json').write_text('{ "version": "' + version + '" }\n')

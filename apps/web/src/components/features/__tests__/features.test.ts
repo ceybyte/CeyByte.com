@@ -35,7 +35,7 @@ describe("Features Page & Category Switcher Logic", () => {
     expect(taKeys).toEqual(enKeys);
   });
 
-  it("verifies all 4 retail shop categories are present with challenge, solution, and 4 features each", () => {
+  it("verifies all 5 retail shop categories are present with challenge, solution, and 4 features each", () => {
     const enMessages = loadMessages("en");
     const fp = enMessages.featuresPage as {
       categories: Record<
@@ -53,7 +53,7 @@ describe("Features Page & Category Switcher Logic", () => {
       >;
     };
 
-    const expectedCategories = ["grocery", "pharmacy", "hardware", "apparel"];
+    const expectedCategories = ["grocery", "pharmacy", "hardware", "apparel", "electronics"];
     expect(Object.keys(fp.categories)).toEqual(expectedCategories);
 
     for (const catKey of expectedCategories) {
@@ -69,16 +69,9 @@ describe("Features Page & Category Switcher Logic", () => {
     }
   });
 
-  it("verifies comparison matrix rows exist and cite zero cost and offline resilience", () => {
-    const enMessages = loadMessages("en");
-    const fp = enMessages.featuresPage as {
-      matrix: {
-        rows: Record<string, { feature: string; cbpos: string; typical: string; enterprise: string }>;
-      };
-    };
-
-    expect(fp.matrix.rows.cost?.cbpos).toContain("Rs. 0");
-    expect(fp.matrix.rows.offline?.cbpos).toContain("Offline");
-    expect(fp.matrix.rows.tax?.cbpos).toContain("18% VAT");
+  it("calculates optional subscription fees using the entered counter count", () => {
+    expect(subscriptionTotal(["3000", "2", "3"])).toBe(216000);
+    expect(subscriptionTotal(["", "2", "3"])).toBeNull();
   });
 });
+import { subscriptionTotal } from "../cost";

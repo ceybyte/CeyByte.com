@@ -1,3 +1,4 @@
+import guide from "@/lib/guide-version.json";
 import React from "react";
 import Link from "next/link";
 import { MessageSquare, MessageCircleQuestion } from "lucide-react";
@@ -39,8 +40,8 @@ export default async function DocsHubPage({ params }: { params: Promise<{ locale
         </div>
       </div>
 
-      <nav className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2" aria-label="CB POS 1.5.0 PDF">
-      {Object.entries({en:"English",si:"සිංහල",ta:"தமிழ்"}).map(([lang,label])=><a className="text-azure-text py-3 underline underline-offset-4" key={lang} href={`/guides/${lang}.pdf`} download={`CB-POS-1.5.0-${lang}.pdf`}>{label} PDF</a>)}
+      <nav className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2" aria-label={`CB POS ${guide.version} PDF`}>
+      {Object.entries({en:"English",si:"සිංහල",ta:"தமிழ்"}).map(([lang,label])=><a className="text-azure-text py-3 underline underline-offset-4" key={lang} href={`/guides/${lang}.pdf`} download={`CB-POS-${guide.version}-${lang}.pdf`}>{label} PDF · v{guide.version}</a>)}
       </nav>
       {/* Start Here Row */}
       <section className="mt-12">

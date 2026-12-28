@@ -1,5 +1,7 @@
 "use client";
 
+import { releaseFields, releaseCopy } from "@cbpos/shared/release-copy";
+import { release } from "@/lib/constants";
 import React, { useState, useEffect } from "react";
 import { X, Save, Send, Loader2, Eye } from "lucide-react";
 import { AdminDocArticle, updateDocArticle, createDocArticle, publishDocArticle } from "../api";
@@ -258,6 +260,30 @@ export function DocsEditor({ categories = [], article, onClose, onSaved }: DocsE
           {/* Left: Raw Markdown Editor */}
           <div className="bg-canvas flex flex-col p-4">
             <span className="text-text-muted mb-2 font-mono text-[11px]">Markdown Source</span>
+            <select
+              aria-label="Insert current release detail"
+              className="bg-canvas my-2 rounded border p-2"
+              value=""
+              onChange={(e) => {
+                const el = e.currentTarget.nextElementSibling as HTMLTextAreaElement;
+                const start = el.selectionStart;
+                const token = "{{" + e.target.value + "}}";
+                setBodyMd(bodyMd.slice(0, start) + token + bodyMd.slice(el.selectionEnd));
+                requestAnimationFrame(() => {
+                  el.focus();
+                  el.setSelectionRange(start + token.length, start + token.length);
+                });
+              }}
+            >
+              <option value="" disabled>
+                Insert release detail…
+              </option>
+              {releaseFields.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
             <textarea
               value={bodyMd}
               onChange={(e) => setBodyMd(e.target.value)}
@@ -277,7 +303,7 @@ export function DocsEditor({ categories = [], article, onClose, onSaved }: DocsE
               {summary && <p className="text-text-muted italic">{summary}</p>}
               <hr className="border-hairline my-3" />
               <div className="text-text-primary font-sans whitespace-pre-wrap">
-                {bodyMd || "No content entered yet."}
+                {releaseCopy(bodyMd, release, categorySlug !== "release-notes") || "No content entered yet."}
               </div>
             </div>
           </div>
