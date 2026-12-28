@@ -167,6 +167,15 @@ async function run() {
   // Offline development only. A successful CMS query, even an empty list, is authoritative.
   const founder = { name: "Akash Hasendra", url: "https://github.com/HMAHD" };
   const articles = [
+    ...[
+      "customer-credit",
+      "second-billing-counter",
+      "supplier-warranty-returns",
+      "encrypted-shop-backups",
+      "profit-and-stock-value",
+      "scanner-and-printer",
+      "pharmacy-batch-setup",
+    ].map((slug, index) => ({ slug, tags: ["guides"], hour: 3, publishedAt: 1798426800000 + index * 60000 })),
     {
       slug: "why-i-built-cb-pos",
       tags: ["stories"],
@@ -196,7 +205,7 @@ async function run() {
       body_md: paragraphs.slice(1).join("\n\n"),
       tags,
       status: "published",
-      published_at: Date.UTC(2026, 11, 27, hour),
+      published_at: "publishedAt" in articleInfo ? articleInfo.publishedAt : Date.UTC(2026, 11, 27, hour),
     });
   }
 

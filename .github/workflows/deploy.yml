@@ -46,6 +46,36 @@ jobs:
         if: steps.guard.outputs.ready == 'true' && github.event_name != 'repository_dispatch'
         working-directory: apps/api
         run: bunx wrangler d1 migrations apply cbpos-db --remote
+      - name: Read stable version for guide import
+        id: guides
+        if: steps.guard.outputs.ready == 'true'
+        env:
+          GUIDE_TOKEN: ${{ secrets.CB_POS_GUIDES_READ_TOKEN }}
+        run: |
+          if [ -z "$GUIDE_TOKEN" ]; then
+            echo "::warning::Using committed guides until CB_POS_GUIDES_READ_TOKEN is configured"
+            exit 0
+          fi
+          CBPOS_REMOTE_BUILD=1 bun run build:content
+          version=$(jq -er '[.[] | select(.channel=="stable" and (.is_latest==1 or .is_latest==true))][0].version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' apps/web/.content/releases.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Read only the matching CB POS guide files
+        if: steps.guides.outputs.version != ''
+        uses: actions/checkout@v7
+        with:
+          repository: HMAHD/CB-POS
+          ref: refs/tags/v${{ steps.guides.outputs.version }}
+          token: ${{ secrets.CB_POS_GUIDES_READ_TOKEN }}
+          path: .guide-source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /pyproject.toml
+            /docs/UserGuide*.pdf
+            /docs/user_guide/*/chapters*.html
+      - name: Import the three guides before generating search indexes
+        if: steps.guides.outputs.version != ''
+        run: python3 scripts/import-guides.py .guide-source "${{ steps.guides.outputs.version }}"
       - run: bun run build
         env:
           CBPOS_REMOTE_BUILD: "1"
