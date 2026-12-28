@@ -31,6 +31,15 @@ export const adminRoutes = new Hono<AppEnv>()
   .use("/admin/*", requireRole("admin"))
   .route("/", adminBlogRoutes)
 
+  .get("/admin/release-health", async (c) => {
+    const [check, latest] = await Promise.all([
+      c.env.CACHE_KV.get("release:health", "json"),
+      c.env.CACHE_KV.get<{ version: string }>("release:latest", "json"),
+    ]);
+    c.header("Cache-Control", "no-store");
+    return c.json({ ok: true, data: { check, version: latest?.version ?? null } });
+  })
+
   // 1. Overview KPIs
   .get("/admin/overview", async (c) => {
     const db = c.get("db");

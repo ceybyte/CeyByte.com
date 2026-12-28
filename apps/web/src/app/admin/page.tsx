@@ -7,6 +7,7 @@ import { RefreshCw, Layers } from "lucide-react";
 import { syncReleases, triggerRebuild } from "@/features/admin/api";
 import { fetchDonationSummary } from "@/features/donations/api";
 import { fetchFeedbackList } from "@/features/feedback/api";
+import { release } from "@/lib/constants";
 import { toast } from "sonner";
 
 export default function AdminOverviewPage() {
@@ -31,6 +32,34 @@ export default function AdminOverviewPage() {
   }, []);
   const overview = useContext(AdminOverviewContext);
   const data = overview?.data;
+  const [health, setHealth] = useState<{
+    version: string | null;
+    check: { checkedAt: number; trigger: string; reason?: string; synced: boolean } | null;
+  } | null>();
+  const [revision, refreshHealth] = useState(0);
+  React.useEffect(() => {
+    let active = true;
+    async function poll() {
+      try {
+        const response = await fetch("/api/admin/release-health", { cache: "no-store" });
+        if (!response.ok) throw new Error();
+        const json = await response.json();
+        if (active) setHealth(json.data);
+      } catch {
+        if (active) setHealth(null);
+      }
+    }
+    void poll();
+    const timer = setInterval(poll, 60000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [revision]);
+  const check = health?.check;
+  const problem = check?.reason && check.reason !== "not_modified" ? check.reason.replaceAll("_", " ") : null;
+  const stale = check && Date.now() - check.checkedAt > 45 * 60000;
+  const mismatch = health?.version && health.version !== release.version;
   const [syncing, setSyncing] = useState(false);
   const [rebuilding, setRebuilding] = useState(false);
 
@@ -49,6 +78,7 @@ export default function AdminOverviewPage() {
       toast.error(msg);
     } finally {
       setSyncing(false);
+      refreshHealth((n) => n + 1);
     }
   }
 
@@ -80,7 +110,7 @@ export default function AdminOverviewPage() {
             className="border-hairline bg-surface-elevated text-text-muted hover:border-azure/40 hover:text-text-primary inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3 text-sm font-medium"
           >
             <RefreshCw className={`h-3 w-3 ${syncing ? "text-azure animate-spin" : ""}`} />
-            <span>Sync releases</span>
+            <span>{problem || stale ? "Retry sync" : "Sync releases"}</span>
           </button>
           <button
             type="button"
@@ -94,6 +124,41 @@ export default function AdminOverviewPage() {
         </div>
       </div>
 
+      <section className="border-hairline border-y py-5" aria-live="polite">
+        <h2 className="text-xl font-semibold">Release health</h2>
+        <p className="mt-2">
+          Website v{release.version}
+          {health?.version && " / Latest import v" + health.version}
+        </p>
+        {health === undefined ? (
+          "Checking release history…"
+        ) : health === null ? (
+          <p role="alert">
+            Cannot load release history.{" "}
+            <button className="underline" onClick={() => refreshHealth((n) => n + 1)}>
+              Try again
+            </button>
+          </p>
+        ) : check ? (
+          <p>
+            Last check via {check.trigger} at {new Date(check.checkedAt).toLocaleString()}
+          </p>
+        ) : (
+          <p>No recorded check yet. Run Sync releases.</p>
+        )}
+        {problem && (
+          <p role="alert" className="font-semibold">
+            Release needs attention ({problem}).{" "}
+            {check?.reason === "rebuild_pending"
+              ? "Rebuild the website."
+              : "Review the release and retry sync."}
+          </p>
+        )}
+        {stale && <p role="alert">No check in over 45 minutes. Retry sync and check the Worker schedule.</p>}
+        {mismatch && (
+          <p role="alert">The website and latest import differ. Check deployment before rebuilding.</p>
+        )}
+      </section>
       {!data ? (
         <p role="status">Loading overview…</p>
       ) : (
