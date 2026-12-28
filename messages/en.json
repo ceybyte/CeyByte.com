@@ -874,7 +874,7 @@
     },
     "log": {
       "label": "Error log (optional)",
-      "help": "In CB POS, go to Settings › Admin Tools › Error Logs and click Export Logs. It saves cbpos_logs.txt, up to 5 MB. Please remove any passwords or network addresses before you upload it. Only our team sees logs. [J1] [H9]"
+      "help": "In CB POS, go to Settings › Admin Tools › Error Logs and click Export Logs. It saves cbpos_logs.txt, up to 5 MB. Please remove any passwords or network addresses before you upload it. Only our team sees logs."
     },
     "shot": {
       "label": "Screenshot (optional)",
@@ -963,6 +963,11 @@
     }
   },
   "donate": {
+    "founder": "I build CB POS on my own. Your support helps me test it on the equipment you use. — Akash Hasendra",
+    "retry": "Donation totals unavailable. Try again",
+    "rejected": "Slip declined. Contact support with your reference before transferring again.",
+    "cancelled": "Donation cancelled",
+    "refunded": "Donation refunded",
     "title": "Help keep CB POS free for every shop in Sri Lanka.",
     "lead": "CB POS has no subscription and no ads. Donations from shops and supporters pay for development, test equipment and a code-signing certificate. Giving is entirely optional, and the software is the same either way.",
     "funds": {
@@ -1055,7 +1060,7 @@
     },
     "transparency": {
       "title": "Donations this month",
-      "body": "Rs. {total} from {count} supporters, updated live."
+      "body": "Rs. {total} from {count} approved donations."
     },
     "legal": "Donations are voluntary and do not activate extra features or software tiers. They aren't tax-deductible, and we can't refund them except where the law requires it."
   }

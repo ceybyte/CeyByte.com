@@ -65,12 +65,14 @@ export const donationsRoutes = new Hono<AppEnv>()
     const currentYearMonth = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
 
     let monthlyTotalCents = 0;
+    let monthlyDonations = 0;
     for (const row of approvedRows) {
       const createdIso = (
         row.createdAt instanceof Date ? row.createdAt : new Date(row.createdAt)
       ).toISOString();
       if (createdIso.startsWith(currentYearMonth)) {
         monthlyTotalCents += row.amountCents;
+        monthlyDonations++;
       }
     }
 
@@ -94,6 +96,7 @@ export const donationsRoutes = new Hono<AppEnv>()
     const summaryData = {
       monthlyTotalCents,
       totalSupportersCount: approvedRows.length,
+      monthlyDonations,
       supporters,
       paymentOptions,
     };
@@ -250,7 +253,7 @@ export const donationsRoutes = new Hono<AppEnv>()
 
     const verified = await verifyUpload(c.env.UPLOADS, parsed.data.slipKey, "donation_slip");
 
-    await db
+    const updated = await db
       .update(donations)
       .set({
         slipKey: verified.key,
@@ -260,7 +263,9 @@ export const donationsRoutes = new Hono<AppEnv>()
         status: "pending_review",
         updatedAt: new Date(),
       })
-      .where(eq(donations.referenceCode, ref));
+      .where(and(eq(donations.referenceCode, ref), eq(donations.status, "awaiting_payment")))
+      .returning({ id: donations.id });
+    if (!updated.length) return c.json({ ok: false, error: { code: "DONATION_ALREADY_PROCESSED" } }, 409);
 
     return c.json({
       ok: true,

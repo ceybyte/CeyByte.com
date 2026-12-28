@@ -54,12 +54,6 @@ export function TransparencyStrip({ monthlyTotalCents, totalSupportersCount, cop
             <p className="text-muted text-sm font-medium">{bodyText}</p>
           </div>
         </div>
-        <div className="sm:border-hairline text-right sm:border-l sm:pl-6">
-          <div className="text-text font-mono text-2xl font-black">Rs. {formattedTotal}</div>
-          <div className="text-muted text-xs">
-            {formattedCount} {totalSupportersCount === 1 ? "supporter" : "supporters"}
-          </div>
-        </div>
       </div>
 
       {/* 4 Funding Pillars */}

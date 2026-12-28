@@ -19,6 +19,7 @@ export interface PublicSupporter {
 }
 
 export interface DonationSummary {
+  monthlyDonations?: number;
   monthlyTotalCents: number;
   totalSupportersCount: number;
   supporters: PublicSupporter[];
@@ -53,7 +54,7 @@ export interface DonationStatusResult {
   id: string;
   referenceCode: string;
   amountCents: number;
-  status: "pending" | "approved" | "rejected" | "cancelled";
+  status: import("@cbpos/shared/enums").DonationStatus;
   displayName?: string | null;
   createdAt: number;
   paymentOptions: DonationPaymentOption[];
