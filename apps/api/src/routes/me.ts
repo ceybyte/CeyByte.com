@@ -59,6 +59,9 @@ const UpdateListingSchema = z.object({
       { message: "errors.INVALID_PHONE" },
     ),
   telegram: z.string().trim().max(50).nullable().optional(),
+  openingHours: z.string().trim().max(140).nullable().optional(),
+  showDirections: z.boolean().optional(),
+  shopPhoto: z.string().max(350000).nullable().optional(),
   isPublicOnMap: z.boolean().optional(),
 });
 
@@ -135,6 +138,26 @@ export const meRoutes = new Hono<AppEnv>()
       newIsPublic = data.isPublicOnMap;
     }
 
+    const photoKey = `shop-photos/${merchant.id}.jpg`;
+    if (data.shopPhoto !== undefined && data.shopPhoto !== null) {
+      let bytes: Uint8Array;
+      try {
+        bytes = Uint8Array.from(atob(data.shopPhoto), (ch) => ch.charCodeAt(0));
+      } catch {
+        throw new ApiError("VALIDATION_FAILED");
+      }
+      if (
+        bytes.length < 64 ||
+        bytes.length > 256 * 1024 ||
+        bytes[0] !== 255 ||
+        bytes[1] !== 216 ||
+        bytes[2] !== 255 ||
+        bytes.at(-2) !== 255 ||
+        bytes.at(-1) !== 217
+      )
+        throw new ApiError("VALIDATION_FAILED");
+      await c.env.UPLOADS.put(photoKey, bytes);
+    }
     const normalizedWhatsapp =
       data.whatsapp !== undefined
         ? data.whatsapp && data.whatsapp.trim() !== ""
@@ -145,6 +168,9 @@ export const meRoutes = new Hono<AppEnv>()
     await db
       .update(merchants)
       .set({
+        openingHours: data.openingHours === undefined ? merchant.openingHours : data.openingHours || null,
+        showDirections: data.showDirections ?? merchant.showDirections,
+        hasShopPhoto: data.shopPhoto === undefined ? merchant.hasShopPhoto : data.shopPhoto !== null,
         shopName: data.shopName ?? merchant.shopName,
         category: (data.category as BusinessCategory) ?? merchant.category,
         district: (data.district as District) ?? merchant.district,
@@ -160,6 +186,7 @@ export const meRoutes = new Hono<AppEnv>()
       })
       .where(eq(merchants.id, merchant.id));
 
+    if (data.shopPhoto === null) c.executionCtx.waitUntil(c.env.UPLOADS.delete(photoKey));
     // Invalidate geo-cache if public status or coordinates/details changed
     if (merchant.status !== "hidden") {
       await bumpGeoVersion(c.env.CACHE_KV, db);
@@ -415,12 +442,16 @@ export const meRoutes = new Hono<AppEnv>()
       await db
         .update(merchants)
         .set({
+          hasShopPhoto: false,
+          openingHours: null,
           deletedAt: new Date(now),
           isPublicOnMap: false,
           updatedAt: new Date(now),
         })
         .where(eq(merchants.id, merchant.id));
 
+      if (merchant.hasShopPhoto)
+        c.executionCtx.waitUntil(c.env.UPLOADS.delete(`shop-photos/${merchant.id}.jpg`));
       // Invalidate geo-cache so pin is removed
       await bumpGeoVersion(c.env.CACHE_KV, db);
 

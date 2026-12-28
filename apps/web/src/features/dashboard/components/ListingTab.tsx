@@ -20,6 +20,33 @@ interface ListingTabProps {
 }
 
 export function ListingTab({ listing, onListingUpdated, copy }: ListingTabProps) {
+  const [hours, setHours] = useState(listing.openingHours ?? "");
+  const [directions, setDirections] = useState(listing.showDirections ?? true);
+  const [photo, setPhoto] = useState<string | null>();
+  const [reading, setReading] = useState(false);
+  async function preparePhoto(file: File) {
+    setReading(true);
+    setPhoto(undefined);
+    setErrorMsg(null);
+    try {
+      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8000000)
+        throw Error();
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const encoded = canvas.toDataURL("image/jpeg", 0.76).split(",")[1];
+      if (!encoded || encoded.length > 349000) throw Error();
+      setPhoto(encoded);
+    } catch {
+      setErrorMsg("Choose a smaller JPEG, PNG or WebP shop photo under 8 MB.");
+    } finally {
+      setReading(false);
+    }
+  }
   const [shopName, setShopName] = useState(listing.shopName);
   const [category, setCategory] = useState<BusinessCategory>(listing.category as BusinessCategory);
   const [district, setDistrict] = useState<District>(listing.district as District);
@@ -54,6 +81,9 @@ export function ListingTab({ listing, onListingUpdated, copy }: ListingTabProps)
 
     try {
       const updated = await updateListing({
+        openingHours: hours.trim() || null,
+        showDirections: directions,
+        shopPhoto: photo,
         shopName: shopName.trim(),
         category,
         district,
@@ -66,6 +96,7 @@ export function ListingTab({ listing, onListingUpdated, copy }: ListingTabProps)
         isPublicOnMap,
       });
 
+      setPhoto(undefined);
       onListingUpdated(updated);
       setSavedSuccess(true);
       toast.success(copy.listingSaved);
@@ -221,6 +252,58 @@ export function ListingTab({ listing, onListingUpdated, copy }: ListingTabProps)
           </div>
         </div>
 
+        <fieldset className="min-w-0 space-y-4 border-t pt-4">
+          <legend className="font-semibold">Public shop details</legend>
+          <p className="text-sm">
+            Visible when your listing is public. Use a storefront photo you have permission to share. Keep
+            customer details out of the picture.
+          </p>
+          <label className="block">
+            Opening hours (optional)
+            <input
+              className="mt-2 block w-full rounded border p-3 text-base"
+              maxLength={140}
+              placeholder="Mon–Sat 8 am to 6 pm"
+              value={hours}
+              onChange={(e) => setHours(e.target.value)}
+            />
+          </label>
+          <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" checked={directions} onChange={(e) => setDirections(e.target.checked)} />
+            Show a directions link on the map
+          </label>
+          <label className="block">
+            Shop photo (optional)
+            <input
+              type="file"
+              disabled={reading || loading}
+              className="mt-2 block w-full text-base"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void preparePhoto(file);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {photo && (
+            <div
+              role="img"
+              aria-label="Photo preview"
+              className="h-44 bg-contain bg-left bg-no-repeat"
+              style={{ backgroundImage: `url(data:image/jpeg;base64,${photo})` }}
+            />
+          )}
+          {(photo || listing.hasShopPhoto) && (
+            <button
+              type="button"
+              className="min-h-11 underline"
+              onClick={() => setPhoto(photo === null ? undefined : null)}
+            >
+              {photo === null ? "Undo photo removal" : "Remove shop photo"}
+            </button>
+          )}
+        </fieldset>
         {/* Public Map Visibility Toggle */}
         <div className="flex items-center gap-3 pt-2">
           <input
@@ -245,7 +328,7 @@ export function ListingTab({ listing, onListingUpdated, copy }: ListingTabProps)
         <div className="flex items-center gap-3 pt-2">
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || reading}
             className="bg-secondary text-secondary-foreground hover:bg-secondary/80 border-border flex cursor-pointer items-center gap-2 rounded border px-5 py-2.5 text-sm font-medium transition disabled:opacity-50"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}

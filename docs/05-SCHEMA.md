@@ -910,6 +910,7 @@ export const merchants = pgTable("merchants", {
 | merchants.category / district / city | ✅ | — | ✅ | ✅ | ✅ (category, district) | ✅ |
 | merchants.lat / lng | ✅ rounded 4 dp | ❌ | ✅ 6 dp | ✅ 6 dp | ❌ | ❌ |
 | merchants.is_supporter | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ |
+| merchants.opening_hours, show_directions, has_shop_photo | Public listings only | — | ✅ | ✅ | ❌ | ❌ |
 | merchants.created_at | ✅ as `since` `YYYY-MM` | — | ✅ | ✅ | ❌ | ❌ |
 | merchants.full_name | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | merchants.phone / whatsapp / telegram | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
@@ -935,6 +936,9 @@ import { merchants } from "./schema";
 export const PUBLIC_GEO_COLUMNS = {
   publicId: merchants.publicId,
   shopName: merchants.shopName,
+  openingHours: merchants.openingHours,
+  showDirections: merchants.showDirections,
+  hasShopPhoto: merchants.hasShopPhoto,
   category: merchants.category,
   district: merchants.district,
   city: merchants.city,
@@ -945,7 +949,7 @@ export const PUBLIC_GEO_COLUMNS = {
 } as const;
 
 export const PUBLIC_GEO_PROPERTIES = [
-  "id", "shopName", "category", "district", "city", "isSupporter", "since",
+  "id", "shopName", "openingHours", "showDirections", "hasShopPhoto", "category", "district", "city", "isSupporter", "since",
 ] as const;
 
 export const publicMapWhere = and(
@@ -966,6 +970,9 @@ export function toGeoFeature(r: {
     properties: {
       id: r.publicId,
       shopName: r.shopName,
+      openingHours: r.openingHours,
+      showDirections: r.showDirections,
+      hasShopPhoto: r.hasShopPhoto,
       category: r.category,
       district: r.district,
       city: r.city,

@@ -1,0 +1,3 @@
+ALTER TABLE merchants ADD COLUMN opening_hours TEXT;
+ALTER TABLE merchants ADD COLUMN show_directions INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE merchants ADD COLUMN has_shop_photo INTEGER NOT NULL DEFAULT 0;

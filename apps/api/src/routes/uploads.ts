@@ -69,7 +69,9 @@ export const uploadsRoutes = new Hono<AppEnv>()
     } as const);
   })
   .put("/uploads/direct/:key{.+}", async (c) => {
+    if (!["test", "development"].includes(c.env.ENVIRONMENT)) throw new ApiError("NOT_FOUND");
     const key = decodeURIComponent(c.req.param("key"));
+    if (key.startsWith("shop-photos/")) throw new ApiError("NOT_FOUND");
     const contentType = c.req.header("content-type") || "application/octet-stream";
     const body = await c.req.arrayBuffer();
     if (!c.env.UPLOADS) {
@@ -81,7 +83,9 @@ export const uploadsRoutes = new Hono<AppEnv>()
     return c.text("OK", 200);
   })
   .get("/uploads/direct/:key{.+}", async (c) => {
+    if (!["test", "development"].includes(c.env.ENVIRONMENT)) throw new ApiError("NOT_FOUND");
     const key = decodeURIComponent(c.req.param("key"));
+    if (key.startsWith("shop-photos/")) throw new ApiError("NOT_FOUND");
     if (!c.env.UPLOADS) {
       throw new ApiError("ENV_MISCONFIGURED");
     }

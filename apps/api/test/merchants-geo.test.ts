@@ -95,7 +95,18 @@ describe("GET /api/merchants/geo Endpoint", () => {
     expect(feature).toBeDefined();
     if (feature) {
       // Verify allowed properties whitelist
-      const allowedKeys = ["id", "shopName", "category", "district", "city", "isSupporter", "since"];
+      const allowedKeys = [
+        "id",
+        "shopName",
+        "openingHours",
+        "showDirections",
+        "hasShopPhoto",
+        "category",
+        "district",
+        "city",
+        "isSupporter",
+        "since",
+      ];
       const actualKeys = Object.keys(feature.properties);
       expect(actualKeys.sort()).toEqual(allowedKeys.sort());
 

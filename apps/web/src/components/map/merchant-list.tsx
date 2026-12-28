@@ -113,6 +113,7 @@ export function MerchantList({
 
             <div className="text-text-muted mt-1 text-sm">
               {localizedCat} / {p.city}
+              {p.openingHours && <p className="break-words">{p.openingHours}</p>}
             </div>
 
             <div className="text-text-muted/80 mt-1 text-sm">{sinceText}</div>

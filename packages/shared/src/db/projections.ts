@@ -6,6 +6,9 @@ import { merchants } from "./schema";
 export const PUBLIC_GEO_COLUMNS = {
   publicId: merchants.publicId,
   shopName: merchants.shopName,
+  openingHours: merchants.openingHours,
+  showDirections: merchants.showDirections,
+  hasShopPhoto: merchants.hasShopPhoto,
   category: merchants.category,
   district: merchants.district,
   city: merchants.city,
@@ -18,6 +21,9 @@ export const PUBLIC_GEO_COLUMNS = {
 export const PUBLIC_GEO_PROPERTIES = [
   "id",
   "shopName",
+  "openingHours",
+  "showDirections",
+  "hasShopPhoto",
   "category",
   "district",
   "city",
@@ -35,6 +41,9 @@ const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
 
 export function toGeoFeature(r: {
   publicId: string;
+  openingHours?: string | null;
+  showDirections?: boolean;
+  hasShopPhoto?: boolean;
   shopName: string;
   category: string;
   district: string;
@@ -50,6 +59,9 @@ export function toGeoFeature(r: {
     properties: {
       id: r.publicId,
       shopName: r.shopName,
+      openingHours: r.openingHours ?? null,
+      showDirections: r.showDirections ?? true,
+      hasShopPhoto: r.hasShopPhoto ?? false,
       category: r.category,
       district: r.district,
       city: r.city,

@@ -71,6 +71,7 @@ const objectUrl = (env: Env, key: string) =>
 
 export async function presignPut(env: Env, key: string, contentType: string, expiresSec = 300) {
   if (env.ENVIRONMENT === "test" || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
+    if (!["test", "development"].includes(env.ENVIRONMENT)) throw new ApiError("ENV_MISCONFIGURED");
     return `/api/uploads/direct/${encodeURIComponent(key)}`;
   }
   const url = objectUrl(env, key);
@@ -85,6 +86,7 @@ export async function presignPut(env: Env, key: string, contentType: string, exp
 /** Admin-only viewing of private objects (slips, crash logs). */
 export async function presignGet(env: Env, key: string, expiresSec = 120) {
   if (env.ENVIRONMENT === "test" || !env.R2_ACCESS_KEY_ID || !env.R2_SECRET_ACCESS_KEY) {
+    if (!["test", "development"].includes(env.ENVIRONMENT)) throw new ApiError("ENV_MISCONFIGURED");
     return `/api/uploads/direct/${encodeURIComponent(key)}`;
   }
   const url = objectUrl(env, key);

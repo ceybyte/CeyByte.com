@@ -25,7 +25,9 @@ export async function fetchDashboardListing(): Promise<{
   return json.data;
 }
 
-export async function updateListing(data: Partial<MerchantListing>): Promise<MerchantListing> {
+export async function updateListing(
+  data: Partial<MerchantListing> & { shopPhoto?: string | null },
+): Promise<MerchantListing> {
   const res = await fetch(`${API_BASE}/api/me/listing`, {
     method: "PATCH",
     credentials: "include",
