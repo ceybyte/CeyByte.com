@@ -7,10 +7,7 @@ export const shops = {
       "Grocery stores",
       "When the price of rice changes, update the price board before opening. Check the new price on a bill, then use the shift report to reconcile cash at closing.",
     ],
-    si: [
-      "සිල්ලර වෙළෙඳසල්",
-      "කඩය අරින්න පෙර සහල් මිල වෙනස් කරන්න. බිලේ මිල පරීක්ෂා කර දවස අවසානයේ මුදල් ගණන් බලන්න.",
-    ],
+    si: ["සිල්ලර වෙළෙඳසල්", "කඩය අරින්න පෙර සහල් මිල වෙනස් කරන්න. බිලේ මිල පරීක්ෂා කර දවස අවසානයේ මුදල් ගණන් බලන්න."],
     ta: [
       "மளிகைக் கடைகள்",
       "கடையைத் திறக்கும் முன் அரிசி விலையை மாற்றவும். பில்லில் விலையைச் சரிபார்த்து, நாள் முடிவில் பணத்தைச் சரிபார்க்கவும்.",
@@ -28,10 +25,7 @@ export const shops = {
       "Pharmacies",
       "Two batches can carry the same barcode. Record each delivery separately, compare expiry dates and match the batch on the pack to the one selected at checkout.",
     ],
-    si: [
-      "ඔසුසල්",
-      "එකම තීරු කේතය ඇති තොග වෙන්ව සටහන් කරන්න. කල් ඉකුත් වන දිනය හා ඇසුරුමේ කාණ්ඩ අංකය බිල් කිරීමේදී බලන්න.",
-    ],
+    si: ["ඔසුසල්", "එකම තීරු කේතය ඇති තොග වෙන්ව සටහන් කරන්න. කල් ඉකුත් වන දිනය හා ඇසුරුමේ කාණ්ඩ අංකය බිල් කිරීමේදී බලන්න."],
     ta: [
       "மருந்தகங்கள்",
       "ஒரே பார்கோடு கொண்ட தொகுதிகளைத் தனித்தனியாகப் பதிவு செய்யுங்கள். பில் போடும்போது காலாவதி தேதியையும் தொகுதி எண்ணையும் சரிபார்க்கவும்.",
