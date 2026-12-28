@@ -64,9 +64,26 @@ describe("Privacy Projection Contract Test (CLAUDE.md §8.4 & AC-04.1)", () => {
 
     if (target) {
       // Exactly matches public whitelisted schema: no private fields
-      const allowedKeys = ["id", "shopName", "category", "district", "city", "isSupporter", "since"];
+      const allowedKeys = [
+        "id",
+        "shopName",
+        "openingHours",
+        "showDirections",
+        "hasShopPhoto",
+        "category",
+        "district",
+        "city",
+        "isSupporter",
+        "since",
+      ];
       expect(Object.keys(target.properties).sort()).toEqual(allowedKeys.sort());
 
+      expect(target.properties).toMatchObject({
+        openingHours: null,
+        showDirections: true,
+        hasShopPhoto: false,
+      });
+      expect(target.properties.photoKey).toBeUndefined();
       expect(target.properties.phone).toBeUndefined();
       expect(target.properties.whatsapp).toBeUndefined();
       expect(target.properties.email).toBeUndefined();
