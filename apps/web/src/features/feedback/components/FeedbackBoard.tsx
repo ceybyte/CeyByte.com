@@ -116,7 +116,9 @@ export function FeedbackBoard({ locale }: FeedbackBoardProps) {
       {/* Main Content */}
       <div className="mx-auto max-w-5xl px-4 py-8">
         <nav aria-label="Roadmap" className="mb-6 flex flex-wrap items-center gap-x-5">
-          <strong>Roadmap</strong>
+          <Link className="py-3 font-bold underline" href={`/${locale}/roadmap/`}>
+            Roadmap
+          </Link>
           {Object.entries({
             triaged: "Under review",
             planned: "Planned",

@@ -1,3 +1,4 @@
+import { FounderSection } from "@/components/home/founder-section";
 import { setRequestLocale } from "next-intl/server";
 
 import { BentoGrid } from "@/components/home/bento-grid";
@@ -17,6 +18,7 @@ export default async function HomePage({ params }: Props) {
       <HeroSection />
       <BentoGrid />
       <HowItWorksSection sizeMb={Math.round(release.exe_size / 1048576)} />
+      <FounderSection locale={locale} />
       <FaqSection />
       <FinalBannerSection />
     </>

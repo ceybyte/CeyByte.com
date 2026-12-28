@@ -22,6 +22,12 @@ export function HeroSection() {
   const { openGate } = useGate();
   const [selected, select] = useState(0);
   const [file, label, description] = screens[selected] ?? screens[0];
+  const [tour, back, next, restart] =
+    locale === "si"
+      ? ["CB POS හඳුනාගනිමු", "පෙර", "ඊළඟ", "නැවත බලන්න"]
+      : locale === "ta"
+        ? ["CB POS அறிமுகம்", "முந்தையது", "அடுத்து", "மீண்டும் பார்க்க"]
+        : ["Explore CB POS", "Previous", "Next", "Start again"];
   const src = `/pos/${locale}-${file}.png`;
   return (
     <section className="text-text mx-auto max-w-[1440px] px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
@@ -57,6 +63,26 @@ export function HeroSection() {
           </Link>
         </div>
         <figure className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3">
+            <strong>
+              {tour} ({selected + 1}/{screens.length})
+            </strong>
+            <div className="flex gap-5">
+              <button
+                className="min-h-11 cursor-pointer disabled:opacity-40"
+                disabled={!selected}
+                onClick={() => select(selected - 1)}
+              >
+                {back}
+              </button>
+              <button
+                className="text-azure-text min-h-11 cursor-pointer font-medium"
+                onClick={() => select((selected + 1) % screens.length)}
+              >
+                {selected === screens.length - 1 ? restart : next}
+              </button>
+            </div>
+          </div>
           <a
             href={src}
             aria-label={t("enlarge") + " — " + t(label)}
