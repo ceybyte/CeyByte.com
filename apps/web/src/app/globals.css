@@ -678,3 +678,69 @@
     white-space: normal;
   }
 }
+
+.gate-panel {
+  max-height: min(90dvh, var(--gate-height, 90dvh));
+}
+.gate-layout,
+.gate-form,
+.gate-fields,
+.gate-actions {
+  display: flex;
+  gap: 1rem;
+}
+.gate-layout,
+.gate-form,
+.gate-fields {
+  flex-direction: column;
+}
+.gate-actions {
+  align-items: center;
+  padding-block: 0.5rem;
+}
+.gate-panel input:not([type="checkbox"]) {
+  font-size: 1rem;
+  min-height: 44px;
+}
+@media (width < 640px) {
+  [data-slot="dialog-content"].gate-panel {
+    top: var(--gate-top, 0px);
+    left: 0;
+    translate: none;
+    width: 100%;
+    max-width: none;
+    height: var(--gate-height, 100dvh);
+    max-height: none;
+    padding: max(0.5rem, env(safe-area-inset-top)) 1rem 0;
+    border-radius: 0;
+    display: block;
+    animation: none;
+  }
+  .gate-panel:not([data-short]) :is(.gate-frame, .gate-layout) {
+    height: 100%;
+  }
+  .gate-panel:not([data-short]) .gate-form {
+    flex: 1;
+    min-height: 0;
+    gap: 0;
+  }
+  .gate-panel:not([data-short]) .gate-fields {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    flex: 1;
+    padding: 0.25rem 0.25rem 1rem;
+    scroll-padding-block: 1rem;
+  }
+  .gate-actions {
+    flex: none;
+    gap: 0.5rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--hairline);
+  }
+  .gate-actions button {
+    height: auto;
+    min-height: 48px;
+    white-space: normal;
+  }
+}

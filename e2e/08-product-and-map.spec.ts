@@ -95,3 +95,36 @@ test("a merchant can move the shop pin and enter exact coordinates", async ({ pa
   await latitude.blur();
   await expect(latitude).toHaveValue("7.29123");
 });
+
+test("mobile download actions do not cover fields at short and normal heights", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.goto("/en/");
+  await page.locator("#hero-cta").click();
+  const field = page.locator("#gate-phone");
+  await field.focus();
+  for (const height of [760, 380, 640]) {
+    await page.setViewportSize({ width: 360, height });
+    await expect
+      .poll(() =>
+        page.locator(".gate-panel").evaluate((panel) => Math.round(panel.getBoundingClientRect().height)),
+      )
+      .toBe(height);
+    await field.scrollIntoViewIfNeeded();
+    await expect(field).toBeInViewport();
+    expect(
+      await field.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
+      }),
+    ).toBeTruthy();
+    const actions = page.locator(".gate-actions");
+    await actions.scrollIntoViewIfNeeded();
+    await expect(actions).toBeInViewport();
+    expect(
+      await actions.evaluate(
+        (el) =>
+          el.getBoundingClientRect().top >= el.previousElementSibling!.getBoundingClientRect().bottom - 1,
+      ),
+    ).toBeTruthy();
+  }
+});
