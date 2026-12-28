@@ -138,8 +138,9 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         heading: "3. Website Data Collected",
         paragraphs: [
           "When using ceybyte.com, we collect the details you submit through our forms:",
-          "• Download Gate: Full name, shop name, business category, district, city, phone number, optional WhatsApp number, and map pin coordinates.",
-          "• Merchant Listing Privacy: Phone and WhatsApp numbers are encrypted/stored privately for shop verification and are never published on the public map or public API. [S02]",
+          "Downloads require your name, phone number and district. We record the request date, release version and your choices. We use district totals to understand where CB POS is used. For personal use, your town is optional and no shop or map listing is created.",
+          "For shop downloads we also collect the business name, category, town, map location and any WhatsApp number you provide. Publishing your shop on the map is optional. Phone and WhatsApp numbers stay private.",
+          "We only use your number for CB POS marketing calls or texts if you opt in. You can withdraw permission by emailing privacy@ceybyte.com.",
           "• Support Tickets: Issue title, description, and attached log snippets.",
         ],
       },

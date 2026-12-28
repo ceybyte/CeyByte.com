@@ -397,6 +397,7 @@ export function DownloadGateModal() {
                   </span>
                   <Input
                     id="gate-phone"
+                    required
                     name="phone"
                     type="tel"
                     data-ph-no-capture="true"

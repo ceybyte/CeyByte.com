@@ -154,7 +154,8 @@ export const downloadsRoutes = new Hono<AppEnv>()
     const shouldBumpGeo = data.isPublicOnMap;
     const merchantId = `m_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const publicId = generatePublicId("m_");
-    const status = data.isPublicOnMap ? "listed" : "hidden";
+    // Moderation and owner visibility are independent. The public projection requires both.
+    const status = "listed";
 
     await c.env.DB.prepare(
       `INSERT INTO merchants (
@@ -218,7 +219,7 @@ export const downloadsRoutes = new Hono<AppEnv>()
             .run();
 
           if (shouldBumpGeo) {
-            await bumpGeoVersion(c.env.CACHE_KV, db);
+            await bumpGeoVersion(c.env.CACHE_KV, c.var.db);
           }
         } catch (e) {
           log.warn("download_gate_async_log_failed", { error: e });

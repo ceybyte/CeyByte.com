@@ -36,6 +36,8 @@ export interface DashboardTicket {
   type: string;
   title: string;
   status: string;
+  bodyMd: string;
+  isPublic: boolean;
   adminResponseMd: string | null;
   adminRespondedAt: number | null;
   createdAt: number;

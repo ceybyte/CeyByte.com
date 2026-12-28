@@ -11,10 +11,11 @@ import { fetchSimilarTickets, presignAndUploadFile, submitTicket } from "../api"
 
 interface FeedbackSubmitFormProps {
   locale: string;
+  onReturn?: () => void;
   initialType?: "bug" | "feature" | "question";
 }
 
-export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubmitFormProps) {
+export function FeedbackSubmitForm({ onReturn, locale, initialType = "bug" }: FeedbackSubmitFormProps) {
   const t = useTranslations("ticket");
   useEffect(() => {
     const choice = new URLSearchParams(window.location.search).get("type");
@@ -173,7 +174,11 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
           is in. We&apos;ll post updates on it here.
         </p>
 
-        {type === "question" ? (
+        {onReturn ? (
+          <button className="min-h-11 underline" onClick={onReturn}>
+            Back to my tickets
+          </button>
+        ) : type === "question" ? (
           <div className="border-hairline bg-surface mb-6 space-y-3 rounded-2xl border p-6 text-left shadow-xs">
             <h3 className="text-2xs text-text font-semibold tracking-wider uppercase">
               Thank you. These pages might already answer your question:
@@ -227,14 +232,20 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className={onReturn ? "w-full min-w-0" : "mx-auto max-w-3xl px-4 py-8"}>
       <div className="mb-8">
-        <Link
-          href={`/${locale}/feedback`}
-          className="text-muted hover:text-text mb-3 inline-block text-xs transition-colors"
-        >
-          ← Back to feedback board
-        </Link>
+        {onReturn ? (
+          <button type="button" className="min-h-11 text-sm underline" onClick={onReturn}>
+            My tickets
+          </button>
+        ) : (
+          <Link
+            href={`/${locale}/feedback`}
+            className="text-muted hover:text-text mb-3 inline-block text-xs transition-colors"
+          >
+            ← Back to feedback board
+          </Link>
+        )}
         <h1 className="text-foreground text-3xl font-extrabold tracking-tight">{t("new.title")}</h1>
         <p className="text-muted mt-1 text-sm">{t("new.subtitle")}</p>
       </div>
@@ -300,7 +311,11 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             </button>
           </div>
         </div>
-
+        <p aria-live="polite" className="text-muted-foreground text-sm">
+          {type === "question"
+            ? "Questions are private. Only you and the support team can read them."
+            : "This report will be public. Leave out phone numbers, customer names and receipt details."}
+        </p>
         {/* Short Title */}
         <div>
           <label className="text-2xs text-muted mb-1 block font-semibold tracking-wider uppercase">
@@ -309,6 +324,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
           <input
             type="text"
             required
+            aria-label={t("title.label")}
             maxLength={120}
             placeholder={t("title.placeholder")}
             value={title}
@@ -316,7 +332,6 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             className="border-hairline bg-surface text-text placeholder:text-muted focus:border-azure/50 focus:ring-azure/40 w-full rounded-xl border px-3.5 py-2.5 text-sm transition-colors focus:ring-1 focus:outline-none"
           />
         </div>
-
         {/* Similar Tickets Panel ("Is it one of these?") */}
         {similarTickets.length > 0 && (
           <div className="border-hairline bg-surface/70 space-y-2.5 rounded-2xl border p-4 shadow-xs backdrop-blur-sm">
@@ -345,7 +360,6 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             </div>
           </div>
         )}
-
         {/* Description Body */}
         <div>
           <div className="mb-1 flex items-center justify-between">
@@ -357,8 +371,9 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             </span>
           </div>
           <textarea
+            aria-label={t("body.label")}
             required
-            rows={5}
+            rows={7}
             minLength={20}
             maxLength={5000}
             value={bodyMd}
@@ -367,8 +382,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             className="border-hairline bg-surface text-text placeholder:text-muted focus:border-azure/50 focus:ring-azure/40 w-full rounded-xl border p-3 text-sm transition-colors focus:ring-1 focus:outline-none"
           />
         </div>
-
-        {/* Environment (Version & Windows) */}
+        <p className="text-right text-xs">{bodyMd.length} / 5000</p> {/* Environment (Version & Windows) */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="text-2xs text-muted mb-1 block font-semibold tracking-wider uppercase">
@@ -403,7 +417,6 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             </select>
           </div>
         </div>
-
         {/* Severity (only for bugs) */}
         {type === "bug" && (
           <div>
@@ -439,7 +452,6 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             </div>
           </div>
         )}
-
         {/* Error log upload [J1] [H9] */}
         {type === "bug" && (
           <div className="border-hairline bg-surface/70 space-y-2 rounded-2xl border p-4 shadow-xs backdrop-blur-sm">
@@ -466,7 +478,6 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             </label>
           </div>
         )}
-
         {/* Screenshot upload */}
         <div className="border-hairline bg-surface/70 space-y-2 rounded-2xl border p-4 shadow-xs backdrop-blur-sm">
           <div className="flex items-center justify-between">
@@ -496,7 +507,6 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             />
           </label>
         </div>
-
         {/* Contact Input */}
         <div>
           <label className="text-2xs text-muted mb-1 block font-semibold tracking-wider uppercase">
@@ -504,6 +514,7 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
           </label>
           <input
             type="text"
+            aria-label={t("title.label")}
             maxLength={120}
             placeholder="077 123 4567 or email@example.com"
             value={contactPrivate}
@@ -514,20 +525,24 @@ export function FeedbackSubmitForm({ locale, initialType = "bug" }: FeedbackSubm
             Only the Ceylon Byte team sees this, and only to follow up on your ticket.
           </p>
         </div>
-
         {/* Turnstile verification widget */}
         <div className="py-2">
           <TurnstileWidget action="feedback" onToken={setTurnstileToken} />
         </div>
-
         {/* Submit Button (Secondary / Outline - Single Green Button Rule) */}
-        <div className="flex items-center justify-end gap-3 pt-4">
-          <Link
-            href={`/${locale}/feedback`}
-            className="text-muted hover:text-text px-4 py-2 text-xs font-medium transition-colors"
-          >
-            Cancel
-          </Link>
+        <div className="flex flex-wrap items-center justify-end gap-3 pt-4">
+          {onReturn ? (
+            <button type="button" className="min-h-11 text-sm underline" onClick={onReturn}>
+              Cancel
+            </button>
+          ) : (
+            <Link
+              href={`/${locale}/feedback`}
+              className="text-muted hover:text-text px-4 py-2 text-xs font-medium transition-colors"
+            >
+              Cancel
+            </Link>
+          )}
           <button
             type="submit"
             disabled={submitting || uploadingCrashLog || uploadingScreenshot}

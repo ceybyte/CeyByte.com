@@ -284,3 +284,42 @@ describe("Owner-Scoped /api/me Endpoints (F-09 / AC-09.2)", () => {
     expect(afterRes.status).toBe(401);
   });
 });
+
+it("lets a signed-in user add a shop later without another download and only see their own tickets", async () => {
+  const session = await createMerchantUserSession("later");
+  const res = await call("/downloads", {
+    redirect: "manual",
+    method: "POST",
+    cookie: session.cookie,
+    body: JSON.stringify({
+      turnstileToken: "cf-test-token",
+      createListing: true,
+      fullName: "New Owner",
+      shopName: "New Store",
+      category: "grocery",
+      phone: "0771144556",
+      district: "kandy",
+      city: "Kandy",
+      lat: 7.29,
+      lng: 80.63,
+      termsAccepted: true,
+    }),
+  });
+  expect(res.status).toBe(303);
+  const id = await env.DB.prepare("SELECT id FROM merchants WHERE owner_user_id=?")
+    .bind(session.userId)
+    .first<string>("id");
+  expect(id).toBeTruthy();
+  expect(
+    await env.DB.prepare("SELECT id FROM download_requests WHERE phone='+94771144556'").first(),
+  ).toBeNull();
+  await env.DB.prepare(
+    "INSERT INTO feedback_tickets(id,public_number,type,title,body_md,is_public,reporter_user_id,reported_merchant_id,created_at,updated_at) VALUES ('mine',81231,'question','My own question','Private body',0,?,NULL,1,1),('other',81232,'question','Other question','Other body',0,NULL,?,1,1)",
+  )
+    .bind(session.userId, id)
+    .run();
+  const response = await call("/me/tickets", { cookie: session.cookie });
+  const text = await response.text();
+  expect(text).toContain("Private body");
+  expect(text).not.toContain("Other body");
+});

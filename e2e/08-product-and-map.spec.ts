@@ -128,3 +128,23 @@ test("mobile download actions do not cover fields at short and normal heights", 
     ).toBeTruthy();
   }
 });
+
+test("personal use requires phone and district without collecting shop or map details", async ({ page }) => {
+  await page.goto("/en/");
+  await page.locator("#hero-cta").click();
+  await page.locator('input[name="personal"]').check();
+  await expect(page.locator("#gate-shopName")).toHaveCount(0);
+  await page.locator("#gate-fullName").fill("Sample User");
+  const next = page.locator("form:has(#gate-fullName) button[type=submit]");
+  await next.click();
+  await expect(page.locator("#gate-phone")).toBeVisible();
+  await page.locator("#gate-phone").fill("771234567");
+  await next.click();
+  await expect(page.locator("#gate-district")).toBeVisible();
+  await expect(page.locator("#gate-public")).toHaveCount(0);
+  await expect(page.locator('input[name="marketingConsent"]')).not.toBeChecked();
+  await page.goto("/en/download/");
+  await page.locator('input[name="personal"]').check();
+  await expect(page.locator("#nojs-shopName")).toHaveCount(0);
+  await expect(page.locator("#nojs-phone")).toHaveAttribute("required", "");
+});
