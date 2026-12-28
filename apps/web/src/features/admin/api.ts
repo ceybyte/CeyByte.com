@@ -3,6 +3,7 @@ export interface OverviewData {
   pendingSlips: number;
   openTickets: number;
   districtsCovered: number;
+  requests?: { kind: string; district: string; total: number; opted: number }[];
   todayDownloads: number;
 }
 

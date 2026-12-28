@@ -69,3 +69,14 @@ export const DownloadGateSchema = Step1ShopSchema.merge(Step2LocationSchema);
 
 export type DownloadGateInput = z.input<typeof DownloadGateSchema>;
 export type DownloadGateData = z.infer<typeof DownloadGateSchema>;
+
+export const PersonalStepSchema = Step1ShopSchema.pick({ fullName: true, phone: true });
+export const PersonalDownloadSchema = PersonalStepSchema.merge(
+  Step2LocationSchema.pick({
+    district: true,
+    termsAccepted: true,
+    termsVersion: true,
+    preferredLocale: true,
+    turnstileToken: true,
+  }),
+).extend({ personal: z.literal(true), city: z.string().trim().max(100).optional() });

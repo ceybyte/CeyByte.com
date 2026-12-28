@@ -21,9 +21,12 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { Reveal } from "@/components/motion/reveal";
+import Image from "next/image";
+import { useLocale } from "next-intl";
+import { Link } from "@/i18n/routing";
+import { language, shops } from "./shops";
 
-export type CategoryKey = "grocery" | "pharmacy" | "hardware" | "apparel";
+export type CategoryKey = "grocery" | "pharmacy" | "hardware" | "apparel" | "electronics";
 
 interface CategoryData {
   id: CategoryKey;
@@ -177,14 +180,60 @@ const CATEGORIES: CategoryData[] = [
       },
     ],
   },
+  {
+    id: "electronics",
+    icon: Zap,
+    labelKey: "categories.electronics.label",
+    headlineKey: "categories.electronics.headline",
+    problemKey: "categories.electronics.problem",
+    solutionKey: "categories.electronics.solution",
+    features: [
+      {
+        icon: Tag,
+        titleKey: "categories.electronics.f1_title",
+        descKey: "categories.electronics.f1_desc",
+        tagKey: "categories.electronics.f1_tag",
+      },
+      {
+        icon: RotateCcw,
+        titleKey: "categories.electronics.f2_title",
+        descKey: "categories.electronics.f2_desc",
+        tagKey: "categories.electronics.f2_tag",
+      },
+      {
+        icon: Layers,
+        titleKey: "categories.electronics.f3_title",
+        descKey: "categories.electronics.f3_desc",
+        tagKey: "categories.electronics.f3_tag",
+      },
+      {
+        icon: Zap,
+        titleKey: "categories.electronics.f4_title",
+        descKey: "categories.electronics.f4_desc",
+        tagKey: "categories.electronics.f4_tag",
+      },
+    ],
+  },
 ];
 
 export function CategorySwitcher() {
+  const lang = language(useLocale());
   const t = useTranslations("featuresPage");
   const [activeTab, setActiveTab] = useState<CategoryKey>("grocery");
 
   const currentCategory: CategoryData = CATEGORIES.find((c) => c.id === activeTab) ?? CATEGORIES[0]!;
 
+  const file =
+    activeTab === "apparel"
+      ? lang === "en"
+        ? "04_pos_checkout"
+        : "16_label_print"
+      : activeTab === "hardware"
+        ? lang === "en"
+          ? "goods-received"
+          : "25_customers_credit"
+        : shops[activeTab].image;
+  const image = "/pos/" + lang + "-" + file + ".png";
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       {/* Category selector pills */}
@@ -195,11 +244,12 @@ export function CategorySwitcher() {
           return (
             <button
               key={cat.id}
+              aria-pressed={isActive}
               onClick={() => setActiveTab(cat.id)}
               className={cn(
                 "inline-flex items-center gap-2.5 rounded border px-4 py-2.5 text-xs font-medium transition-all sm:text-sm",
                 isActive
-                  ? "border-azure bg-azure/10 text-azure-text shadow-[0_0_15px_-3px_var(--glow-azure)]"
+                  ? "border-azure bg-azure/10 text-azure-text"
                   : "border-hairline bg-surface/60 text-muted hover:border-hairline-strong hover:bg-surface-elevated hover:text-text",
               )}
             >
@@ -211,7 +261,7 @@ export function CategorySwitcher() {
       </div>
 
       {/* Category content container */}
-      <Reveal key={activeTab}>
+      <div key={activeTab}>
         <div className="border-hairline bg-surface/40 rounded-lg border p-6 sm:p-8 lg:p-10">
           {/* Header & shop challenge breakdown */}
           <div className="border-hairline-grid mb-8 border-b pb-8">
@@ -222,27 +272,52 @@ export function CategorySwitcher() {
               {t(currentCategory.headlineKey)}
             </h2>
 
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="border-hairline bg-surface-legal/60 rounded border p-4">
-                <span className="text-error font-mono text-[11px] font-semibold tracking-wide uppercase">
-                  {t("challengeLabel")}
-                </span>
-                <p className="text-muted mt-1.5 text-xs leading-relaxed sm:text-sm">
-                  {t(currentCategory.problemKey)}
-                </p>
-              </div>
-              <div className="border-azure/30 bg-azure/5 rounded border p-4">
-                <span className="text-azure-text font-mono text-[11px] font-semibold tracking-wide uppercase">
-                  {t("solutionLabel")}
-                </span>
-                <p className="text-text mt-1.5 text-xs leading-relaxed sm:text-sm">
-                  {t(currentCategory.solutionKey)}
-                </p>
+            <div className="mt-6 grid grid-cols-1 items-center gap-6 lg:grid-cols-[3fr_2fr]">
+              <a href={image} className="block cursor-zoom-in">
+                <Image
+                  unoptimized
+                  src={image}
+                  width={1280}
+                  height={800}
+                  className="h-auto w-full"
+                  alt={"CB POS — " + t(currentCategory.labelKey)}
+                />
+              </a>
+              <div className="space-y-4">
+                <div className="border-hairline bg-surface-legal/60 rounded border p-4">
+                  <span className="text-error font-mono text-[11px] font-semibold tracking-wide uppercase">
+                    {t("challengeLabel")}
+                  </span>
+                  <p className="text-muted mt-1.5 text-xs leading-relaxed sm:text-sm">
+                    {t(currentCategory.problemKey)}
+                  </p>
+                </div>
+                <div className="border-azure/30 bg-azure/5 rounded border p-4">
+                  <span className="text-azure-text font-mono text-[11px] font-semibold tracking-wide uppercase">
+                    {t("solutionLabel")}
+                  </span>
+                  <p className="text-text mt-1.5 text-xs leading-relaxed sm:text-sm">
+                    {t(currentCategory.solutionKey)}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* 4 Feature cards */}
+            <Link
+              className="text-azure-text inline-block pb-6 underline"
+              href={
+                activeTab === "apparel"
+                  ? "/docs/products-inventory/product-catalog"
+                  : "/features/" + activeTab
+              }
+            >
+              {lang === "en"
+                ? "View the shop guide"
+                : lang === "si"
+                  ? "මාර්ගෝපදේශය බලන්න"
+                  : "வழிகாட்டியைப் பார்க்கவும்"}
+            </Link>
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {currentCategory.features.map((feat, idx) => {
               const FeatIcon = feat.icon;
@@ -269,7 +344,7 @@ export function CategorySwitcher() {
             })}
           </div>
         </div>
-      </Reveal>
+      </div>
     </section>
   );
 }

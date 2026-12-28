@@ -27,6 +27,7 @@ export default async function DashboardLayout({
     <DashboardShell
       locale={locale}
       copy={{
+        addShop: (await getTranslations({ locale, namespace: "gate" }))("addShop"),
         emptyTitle: t("empty.title"),
         emptyBody: t("empty.body"),
       }}

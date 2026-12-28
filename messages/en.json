@@ -1,14 +1,14 @@
 {
   "email": {
     "otp": {
-      "subject": "Your CB\u00a0POS sign-in code: {otp}",
+      "subject": "Your CB POS sign-in code: {otp}",
       "body": "Here's your code to sign in to ceybyte.com:\n\n{otp}\n\nIt works for 10 minutes. If you didn't ask for it, you can ignore this email. Nobody can sign in without the code.\n\nCeylon Byte"
     }
   },
   "site": {
     "skip": "Skip to content",
-    "offline": "You\u2019re offline. CB\u00a0POS works offline \u2014 this website doesn\u2019t.",
-    "loading": "Loading\u2026",
+    "offline": "You’re offline. CB POS works offline — this website doesn’t.",
+    "loading": "Loading…",
     "error": "Something went wrong.",
     "reload": "Reload",
     "goHome": "Go home"
@@ -23,7 +23,7 @@
     "feedback": "Feedback",
     "releases": "Releases",
     "donate": "Donate",
-    "download": "Download CB\u00a0POS",
+    "download": "Download CB POS",
     "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu",
     "langSwitcher": "Choose language",
@@ -69,7 +69,7 @@
   },
   "home": {
     "hero": {
-      "badge": "CEYBYTE OPEN PLATFORM \u00b7 100% FREE FOR SRI LANKA",
+      "badge": "CEYBYTE OPEN PLATFORM · 100% FREE FOR SRI LANKA",
       "title": "Offline POS for Sri Lanka",
       "lead": "CB POS is free Windows software for billing, stock checks and receipts. You can keep selling without an internet connection.",
       "cta": "Download CB POS",
@@ -80,8 +80,8 @@
         "2": "Bills without the internet",
         "3": "Your sales stay on your computer"
       },
-      "mockupAlt": "The CB\u00a0POS sales screen with 1.250 kg of Samba rice in the cart and the bill total in rupees",
-      "mockupLabel": "real CB\u00a0POS capture",
+      "mockupAlt": "The CB POS sales screen with 1.250 kg of Samba rice in the cart and the bill total in rupees",
+      "mockupLabel": "real CB POS capture",
       "checkout": "Checkout",
       "prices": "Daily prices",
       "expiry": "Expiry dates",
@@ -231,11 +231,11 @@
   "featuresPage": {
     "hero": {
       "badge": "ENGINEERED FOR SRI LANKAN SHOPS",
-      "title": "Every Feature Built for Real Counters",
-      "lead": "Two years of structural engineering to eliminate the subscription trap and handle Sri Lankan retail realities."
+      "title": "See how CB POS works in your shop",
+      "lead": "Choose a business type to explore everyday tasks, from pricing groceries to tracking warranty repairs."
     },
     "challengeLabel": "Typical Shop Challenge",
-    "solutionLabel": "How CB\u00a0POS Solves It",
+    "solutionLabel": "How CB POS Solves It",
     "categories": {
       "grocery": {
         "label": "Grocery & Supermarkets",
@@ -308,63 +308,36 @@
         "f4_title": "Real-Time Stock Counts",
         "f4_desc": "Know exactly what sizes remain in stock without closing the shop for physical counts.",
         "f4_tag": "INVENTORY"
-      }
-    },
-    "matrix": {
-      "badge": "TECHNICAL SPECIFICATION",
-      "title": "How CB\u00a0POS Compares to Sri Lankan Alternatives",
-      "lead": "Engineered structurally over two years to deliver enterprise-grade performance without subscription fees or lock-ins.",
-      "colFeature": "Feature / Capability",
-      "colCbpos": "CB\u00a0POS (CeyByte)",
-      "colTypical": "Typical Local POS (100+)",
-      "colEnterprise": "Enterprise POS Suites",
-      "rows": {
-        "cost": {
-          "feature": "Software Licensing & Monthly Cost",
-          "cbpos": "Rs. 0 / Free Forever (Community-Powered)",
-          "typical": "Rs. 5,000\u201315,000 / month lock-in",
-          "enterprise": "Lakhs upfront + annual AMC"
-        },
-        "offline": {
-          "feature": "Offline Resilience",
-          "cbpos": "Offline-Ready (Local SQLite database)",
-          "typical": "Freezes during internet/signal drops",
-          "enterprise": "Requires dedicated server setup"
-        },
-        "keyboard": {
-          "feature": "Cashiering Input Speed",
-          "cbpos": "Full Numpad & F-keys (Zero mouse needed)",
-          "typical": "Mouse/touch-only (slow in queues)",
-          "enterprise": "Complex multi-step menu navigation"
-        },
-        "tax": {
-          "feature": "Sri Lanka Dual-Tax (VAT & SSCL)",
-          "cbpos": "Automated 18% VAT & 2.5% SSCL reverse-math",
-          "typical": "Manual calculations or missing SSCL",
-          "enterprise": "Costly custom ERP development"
-        },
-        "hardware": {
-          "feature": "Hardware Compatibility",
-          "cbpos": "Any USB thermal printer & scale",
-          "typical": "Locked proprietary hardware required",
-          "enterprise": "Vendor-certified hardware only"
-        },
-        "languages": {
-          "feature": "Trilingual Receipt Output",
-          "cbpos": "Sinhala, Tamil, and English receipts",
-          "typical": "English only",
-          "enterprise": "Expensive localization add-on"
-        },
-        "data": {
-          "feature": "Sales Data Custody & Privacy",
-          "cbpos": "100% on your own PC (Zero cloud tracking)",
-          "typical": "Uploaded to third-party cloud servers",
-          "enterprise": "Self-hosted server maintenance"
-        }
+      },
+      "electronics": {
+        "label": "Electronics & Appliances",
+        "headline": "Follow a device from sale to repair",
+        "problem": "A customer brings back a phone. Which unit did you sell, and what warranty did it carry?",
+        "solution": "Match the serial or IMEI to the sale and follow the claim through the supplier.",
+        "f1_title": "Serial numbers",
+        "f1_desc": "Identify the device sold.",
+        "f1_tag": "IMEI",
+        "f2_title": "Warranty terms",
+        "f2_desc": "Keep the terms agreed at checkout.",
+        "f2_tag": "WARRANTY",
+        "f3_title": "Claims board",
+        "f3_desc": "See which units are with suppliers.",
+        "f3_tag": "RMA",
+        "f4_title": "Follow-up",
+        "f4_desc": "Find overdue repairs.",
+        "f4_tag": "STATUS"
       }
     }
   },
   "gate": {
+    "personal": "Personal use — I don’t own a shop yet",
+    "personalTitle": "Your details",
+    "personalLead": "We use your district to understand where CB POS is used. Your details stay private. You can add a shop later in your dashboard.",
+    "marketing": "Send me CB POS news and offers by phone or SMS (optional).",
+    "addShop": "Add my shop",
+    "region": "Your district",
+    "optionalTown": "optional",
+
     "step": "Step {n} of 2",
     "s1": {
       "title": "Tell us a little about your shop",
@@ -587,7 +560,7 @@
     "viewMap": "Map view"
   },
   "errors": {
-    "INVALID_PHONE": "That doesn\u2019t look like a Sri Lankan number. Try something like 77\u00a0123\u00a04567.",
+    "INVALID_PHONE": "That doesn’t look like a Sri Lankan number. Try something like 77 123 4567.",
     "required": "Please fill this in to continue.",
     "too_long": "Please keep this shorter.",
     "LOCATION_OUTSIDE_SRI_LANKA": "That point is outside Sri Lanka. Drag the pin to where your shop is.",
@@ -944,7 +917,7 @@
     },
     "empty": {
       "title": "There's no shop linked to this account yet",
-      "body": "Download CB POS from this browser to add your shop, or contact us if you've already registered it."
+      "body": "You can use CB POS without a shop. Add one here when you’re ready, or claim an existing listing."
     },
     "tickets": {
       "title": "My tickets"

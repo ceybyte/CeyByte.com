@@ -402,7 +402,7 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
           </div>
 
           {/* Link merchant shop */}
-          <div className="border-hairline/80 bg-surface/50 space-y-3 rounded-[--radius-md] border p-4">
+          <div className="border-hairline/80 bg-surface/50 space-y-3 rounded-md border p-4">
             <div className="flex items-start gap-2.5">
               <Checkbox
                 id="link-merchant-toggle"
@@ -473,7 +473,7 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
           className="space-y-5 [&_input]:min-h-11 [&_input]:text-base [&_textarea]:text-base"
         >
           {/* Reference Banner */}
-          <div className="border-gold/40 bg-gold/10 rounded-[--radius-md] border p-5">
+          <div className="border-gold/40 bg-gold/10 rounded-md border p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <span className="text-gold text-xs font-bold tracking-wider uppercase">
@@ -569,7 +569,7 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
           <p className="text-muted max-w-md text-xs leading-relaxed">
             {result === "pending_review" ? copy.pending.body : null}
           </p>
-          <div className="border-hairline bg-surface text-text mt-2 rounded-[--radius-sm] border px-4 py-2 font-mono text-xs font-bold">
+          <div className="border-hairline bg-surface text-text mt-2 rounded-sm border px-4 py-2 font-mono text-xs font-bold">
             Reference: {createdRef}
           </div>
         </div>

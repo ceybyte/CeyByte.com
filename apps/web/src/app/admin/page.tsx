@@ -218,6 +218,21 @@ export default function AdminOverviewPage() {
                 </div>
               ))}
             </dl>
+            <details className="mt-6">
+              <summary className="cursor-pointer">Download requests today</summary>
+              <p className="my-3 text-sm">
+                Personal{" "}
+                {data.requests?.filter((r) => r.kind === "personal").reduce((n, r) => n + r.total, 0) ?? 0} /
+                Business{" "}
+                {data.requests?.filter((r) => r.kind === "business").reduce((n, r) => n + r.total, 0) ?? 0} /
+                Marketing opt-ins {data.requests?.reduce((n, r) => n + r.opted, 0) ?? 0}
+              </p>
+              {data.requests?.map((r) => (
+                <p key={r.district + r.kind} className="capitalize">
+                  {r.district} — {r.kind} ({r.total})
+                </p>
+              ))}
+            </details>
             <div className="text-azure-text mt-8 flex flex-wrap gap-6">
               <Link href="/admin/merchants">Manage shops</Link>
               <Link href="/admin/releases">Review releases</Link>

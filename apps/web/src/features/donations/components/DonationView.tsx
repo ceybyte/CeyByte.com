@@ -187,7 +187,7 @@ export function DonationView() {
         </div>
 
         {/* S09 Section 4: Legal & Statutory Disclaimer */}
-        <div className="border-hairline/60 bg-surface/30 rounded-[--radius-md] border p-4 text-center">
+        <div className="border-hairline/60 bg-surface/30 rounded-md border p-4 text-center">
           <p className="text-muted mx-auto max-w-2xl text-xs leading-relaxed">{t("legal")}</p>
         </div>
       </div>

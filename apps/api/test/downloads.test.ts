@@ -108,7 +108,7 @@ describe("Download Gate API (POST /api/downloads)", () => {
     expect(json.data.downloadUrl).toContain(merchant?.public_id);
   });
 
-  it("deduplicates on phone number and updates existing merchant record without duplicating", async () => {
+  it("does not overwrite a merchant or rotate claims on repeat download", async () => {
     // Second submission with same phone number formatted differently
     const payload = {
       turnstileToken: "cf-test-token",
@@ -147,9 +147,10 @@ describe("Download Gate API (POST /api/downloads)", () => {
     const updated = await env.DB.prepare(
       "SELECT shop_name, category, preferred_locale FROM merchants WHERE phone = '+94771234567'",
     ).first<{ shop_name: string; category: string; preferred_locale: string }>();
-    expect(updated?.shop_name).toBe("Kasun Mini Mart");
-    expect(updated?.category).toBe("minimart");
-    expect(updated?.preferred_locale).toBe("si");
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(updated?.shop_name).toBe("Kasun Grocery");
+    expect(updated?.category).toBe("grocery");
+    expect(updated?.preferred_locale).toBe("en");
   });
 
   it("rejects coordinates outside Sri Lanka bounding box with 422", async () => {
@@ -219,5 +220,32 @@ describe("Download Gate API (POST /api/downloads)", () => {
     expect(res.status).toBe(303);
     const location = res.headers.get("location");
     expect(location).toMatch(/^\/ta\/download\?done=1&ref=m_/);
+  });
+  it("requires personal phone and records consent without creating a listing", async () => {
+    const submit = (phone: string) =>
+      call("/api/downloads", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          turnstileToken: "cf-test-token",
+          personal: true,
+          phone,
+          fullName: "Test User",
+          district: "kandy",
+          termsAccepted: true,
+          marketingConsent: true,
+          isPublicOnMap: true,
+        }),
+      });
+    expect((await submit("")).ok).toBe(false);
+    const result = await submit("0778881111");
+    expect(result.status).toBe(200);
+    expect(result.headers.get("set-cookie")).toBeNull();
+    expect(await env.DB.prepare("SELECT id FROM merchants WHERE phone='+94778881111'").first()).toBeNull();
+    expect(
+      await env.DB.prepare(
+        "SELECT marketing_consent FROM download_requests WHERE kind='personal' AND phone='+94778881111'",
+      ).first("marketing_consent"),
+    ).toBe(1);
   });
 });

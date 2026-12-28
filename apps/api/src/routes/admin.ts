@@ -70,6 +70,11 @@ export const adminRoutes = new Hono<AppEnv>()
         ),
     ]);
 
+    const requests = await c.env.DB.prepare(
+      "SELECT kind,district,COUNT(*) AS total,SUM(marketing_consent) AS opted FROM download_requests WHERE created_at>=? GROUP BY kind,district ORDER BY district",
+    )
+      .bind(midnight.getTime())
+      .all();
     const distinctDistricts = new Set(covered.map((r) => r.district)).size;
 
     return c.json({
@@ -79,6 +84,7 @@ export const adminRoutes = new Hono<AppEnv>()
         pendingSlips: slips[0]?.n ?? 0,
         openTickets: tickets[0]?.n ?? 0,
         districtsCovered: distinctDistricts,
+        requests: requests.results,
         todayDownloads: todayLogs[0]?.n ?? 0,
       },
     } as const);

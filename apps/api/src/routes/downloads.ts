@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { setCookie } from "hono/cookie";
-import { DownloadGateSchema } from "@cbpos/shared/schemas/download-gate";
+import { PersonalDownloadSchema, DownloadGateSchema } from "@cbpos/shared/schemas/download-gate";
 import { hmacSha256Hex, sha256Hex, toHex } from "../lib/crypto";
 import { ApiError } from "../lib/errors";
 import { bumpGeoVersion } from "../lib/geo-cache";
@@ -32,7 +32,7 @@ function generateClaimToken(): string {
 export const downloadsRoutes = new Hono<AppEnv>()
   /**
    * POST /api/downloads (01-PRD §F-03, 02-TRD §5.1)
-   * Frictionless Download Gate: Turnstile → RL_FORMS → validation → merchant upsert → cookies → redirect URL.
+   * Frictionless Download Gate: Turnstile → RL_FORMS → validation → registration → cookies → redirect URL.
    */
   .post("/downloads", turnstile("gate"), rateLimit("RL_FORMS", { perHour: 10 }), async (c) => {
     let rawBody: unknown;
@@ -68,7 +68,11 @@ export const downloadsRoutes = new Hono<AppEnv>()
       normalizedInput.termsAccepted = true;
     }
 
-    const parse = DownloadGateSchema.safeParse(normalizedInput);
+    const enabled = (v: unknown) => v === true || v === "true";
+    const create = enabled(normalizedInput.createListing);
+    const parse = enabled(normalizedInput.personal)
+      ? PersonalDownloadSchema.safeParse({ ...normalizedInput, personal: true })
+      : DownloadGateSchema.safeParse(normalizedInput);
     if (!parse.success) {
       const fieldErrors: Record<string, string> = {};
       for (const issue of parse.error.issues) {
@@ -82,120 +86,109 @@ export const downloadsRoutes = new Hono<AppEnv>()
 
     const data = parse.data;
     const now = Date.now();
-    const db = c.var.db;
+    // Resolve release metadata for response
+    const latest = await c.env.CACHE_KV.get<{
+      version: string;
+      sha256: string;
+      size?: number;
+      exe_size?: number;
+    }>("release:latest", "json");
+    const release = latest
+      ? {
+          version: latest.version,
+          exe_name: `CBPOSSetup-${latest.version}.exe`,
+          exe_size: latest.exe_size ?? latest.size,
+          exe_sha256: latest.sha256,
+        }
+      : null;
+
+    const owner = create ? c.get("session")?.user.id : null;
+    if (create && !owner) throw new ApiError("UNAUTHENTICATED");
+    if (
+      owner &&
+      ("personal" in data ||
+        (await c.env.DB.prepare("SELECT id FROM merchants WHERE owner_user_id=? AND deleted_at IS NULL")
+          .bind(owner)
+          .first()))
+    )
+      throw new ApiError("VALIDATION_FAILED");
+    if (!create)
+      await c.env.DB.prepare(
+        "INSERT INTO download_requests (id,kind,full_name,phone,district,city,marketing_consent,terms_version,version,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+      )
+        .bind(
+          crypto.randomUUID(),
+          "personal" in data ? "personal" : "business",
+          data.fullName,
+          data.phone,
+          data.district,
+          data.city || null,
+          enabled(normalizedInput.marketingConsent) ? 1 : 0,
+          data.termsVersion,
+          latest?.version ?? null,
+          now,
+        )
+        .run();
+    const downloadOnly = () => {
+      if (contentType.includes("form") && !c.req.header("accept")?.includes("application/json"))
+        return c.redirect("/" + data.preferredLocale + "/download/?done=1", 303);
+      return c.json({
+        ok: true,
+        data: { downloadUrl: "/api/download/latest", claimToken: "", release },
+      } as const);
+    };
+    if ("personal" in data) return downloadOnly();
 
     // Check for existing active merchant with the same phone (deduplication per FR-03.3)
     const existing = await c.env.DB.prepare(
-      "SELECT id, public_id, status, is_public_on_map, owner_user_id FROM merchants WHERE phone = ? AND deleted_at IS NULL LIMIT 1",
+      "SELECT id FROM merchants WHERE phone=? AND deleted_at IS NULL LIMIT 1",
     )
       .bind(data.phone)
-      .first<{
-        id: string;
-        public_id: string;
-        status: string;
-        is_public_on_map: number;
-        owner_user_id: string | null;
-      }>();
-
-    let merchantId: string;
-    let publicId: string;
+      .first();
+    if (existing) {
+      if (create) return c.redirect("/" + data.preferredLocale + "/dashboard/listing/?claim=1", 303);
+      return downloadOnly();
+    }
     const claimToken = generateClaimToken();
     const claimTokenHash = await sha256Hex(claimToken);
-    let shouldBumpGeo = false;
+    const shouldBumpGeo = data.isPublicOnMap;
+    const merchantId = `m_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    const publicId = generatePublicId("m_");
+    // Moderation and owner visibility are independent. The public projection requires both.
+    const status = "listed";
 
-    if (existing) {
-      merchantId = existing.id;
-      publicId = existing.public_id;
-
-      // Update merchant details while preserving status unless becoming public
-      const newIsPublic = data.isPublicOnMap ? 1 : existing.is_public_on_map;
-      const newStatus = newIsPublic ? "listed" : existing.status;
-
-      await c.env.DB.prepare(
-        `UPDATE merchants SET
-          full_name = ?,
-          shop_name = ?,
-          category = ?,
-          whatsapp = ?,
-          district = ?,
-          city = ?,
-          lat = ?,
-          lng = ?,
-          location_source = ?,
-          is_public_on_map = ?,
-          status = ?,
-          terms_version = ?,
-          terms_accepted_at = ?,
-          preferred_locale = ?,
-          claim_token_hash = CASE WHEN owner_user_id IS NULL THEN ? ELSE claim_token_hash END,
-          updated_at = ?
-        WHERE id = ?`,
-      )
-        .bind(
-          data.fullName,
-          data.shopName,
-          data.category,
-          data.whatsapp ?? null,
-          data.district,
-          data.city,
-          data.lat,
-          data.lng,
-          data.locationSource,
-          newIsPublic,
-          newStatus,
-          data.termsVersion,
-          now,
-          data.preferredLocale,
-          claimTokenHash,
-          now,
-          merchantId,
-        )
-        .run();
-
-      if (data.isPublicOnMap && !existing.is_public_on_map) {
-        shouldBumpGeo = true;
-      }
-    } else {
-      merchantId = `m_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
-      publicId = generatePublicId("m_");
-      const status = data.isPublicOnMap ? "listed" : "hidden";
-
-      await c.env.DB.prepare(
-        `INSERT INTO merchants (
+    await c.env.DB.prepare(
+      `INSERT INTO merchants (
           id, public_id, full_name, phone, whatsapp, shop_name, category,
           district, city, lat, lng, location_source, is_public_on_map, status,
           terms_version, terms_accepted_at, claim_token_hash, preferred_locale,
-          created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          created_at, updated_at, owner_user_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        merchantId,
+        publicId,
+        data.fullName,
+        data.phone,
+        data.whatsapp ?? null,
+        data.shopName,
+        data.category,
+        data.district,
+        data.city,
+        data.lat,
+        data.lng,
+        data.locationSource,
+        data.isPublicOnMap ? 1 : 0,
+        status,
+        data.termsVersion,
+        now,
+        owner ? null : claimTokenHash,
+        data.preferredLocale,
+        now,
+        now,
+        owner ?? null,
       )
-        .bind(
-          merchantId,
-          publicId,
-          data.fullName,
-          data.phone,
-          data.whatsapp ?? null,
-          data.shopName,
-          data.category,
-          data.district,
-          data.city,
-          data.lat,
-          data.lng,
-          data.locationSource,
-          data.isPublicOnMap ? 1 : 0,
-          status,
-          data.termsVersion,
-          now,
-          claimTokenHash,
-          data.preferredLocale,
-          now,
-          now,
-        )
-        .run();
-
-      if (data.isPublicOnMap) {
-        shouldBumpGeo = true;
-      }
-    }
+      .run();
 
     // Asynchronously insert merchant log & update geo cache if public
     const ip = clientIp(c.req.raw.headers);
@@ -226,7 +219,7 @@ export const downloadsRoutes = new Hono<AppEnv>()
             .run();
 
           if (shouldBumpGeo) {
-            await bumpGeoVersion(c.env.CACHE_KV, db);
+            await bumpGeoVersion(c.env.CACHE_KV, c.var.db);
           }
         } catch (e) {
           log.warn("download_gate_async_log_failed", { error: e });
@@ -234,6 +227,7 @@ export const downloadsRoutes = new Hono<AppEnv>()
       })(),
     );
 
+    if (create) return c.redirect("/" + data.preferredLocale + "/dashboard/listing/", 303);
     // Set 180-day cookies per 01-PRD §FR-03.2
     const isHttps = c.req.url.startsWith("https://") || c.env.ENVIRONMENT === "production";
     setCookie(c, "cb_gate", publicId, {
@@ -258,22 +252,6 @@ export const downloadsRoutes = new Hono<AppEnv>()
       maxAge: 30 * 86400,
       path: "/",
     });
-
-    // Resolve release metadata for response
-    const latest = await c.env.CACHE_KV.get<{
-      version: string;
-      sha256: string;
-      size?: number;
-      exe_size?: number;
-    }>("release:latest", "json");
-    const release = latest
-      ? {
-          version: latest.version,
-          exe_name: `CBPOSSetup-${latest.version}.exe`,
-          exe_size: latest.exe_size ?? latest.size,
-          exe_sha256: latest.sha256,
-        }
-      : null;
 
     const downloadUrl = `/api/download/latest?ref=${publicId}`;
 

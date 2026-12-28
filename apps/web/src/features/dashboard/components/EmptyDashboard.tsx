@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+
 import Link from "next/link";
 import { Store, Download, Phone, Loader2 } from "lucide-react";
 import { claimListingFallback } from "../api";
@@ -12,6 +13,7 @@ interface EmptyDashboardProps {
   copy: {
     emptyTitle: string;
     emptyBody: string;
+    addShop?: string;
   };
 }
 
@@ -54,7 +56,13 @@ export function EmptyDashboard({ locale, onClaimSuccess, copy }: EmptyDashboardP
       <h2 className="text-foreground mb-2 text-xl font-bold tracking-tight">{copy.emptyTitle}</h2>
       <p className="text-muted-foreground mb-8 text-sm leading-relaxed">{copy.emptyBody}</p>
 
-      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
+        <Link
+          href={`/${locale}/download/?create=1`}
+          className="bg-primary text-primary-foreground rounded px-5 py-3"
+        >
+          {copy.addShop ?? "Add my shop"}
+        </Link>
         <Link
           href={`/${locale}/download`}
           className="bg-secondary text-secondary-foreground hover:bg-secondary/80 border-border flex w-full items-center justify-center gap-2 rounded border px-5 py-2.5 text-sm font-medium transition sm:w-auto"

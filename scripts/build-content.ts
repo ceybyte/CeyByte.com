@@ -1,3 +1,4 @@
+import { releaseCopy } from "../packages/shared/src/release-copy";
 /// <reference types="bun-types" />
 // scripts/build-content.ts
 // Extracts categories, docs articles, blog posts, and releases from D1 (or fallback fixtures).
@@ -146,6 +147,26 @@ async function run() {
         icon: "BookOpen",
       });
   }
+  // 4. Releases
+  const releasesQuery =
+    "SELECT id, version, channel, min_os, release_date, exe_url as download_url, notes_md as changelog, min_version, exe_size, exe_sha256 as sha256, is_latest, is_yanked, published_at FROM releases WHERE is_yanked = 0 ORDER BY published_at DESC;";
+  const rawReleases = await queryD1<typeof stable>(releasesQuery);
+  const current = rawReleases?.find((r) => r.channel === "stable" && r.is_latest && !r.is_yanked);
+  if (
+    target === "production" &&
+    (!current || !/^[a-f0-9]{64}$/.test(current.sha256) || !/^\d+\.\d+\.\d+$/.test(current.version))
+  ) {
+    throw new Error("Missing production stable release. Sync releases before deployment.");
+  }
+  const releases = current && current.version !== "0.0.0-dev" ? rawReleases : [stable];
+
+  const stableBuild = current && current.version !== "0.0.0-dev" ? current : stable;
+  for (const doc of docs) {
+    for (const key of ["body_md", "bodyMd", "summary", "title"]) {
+      if (typeof doc[key] === "string")
+        doc[key] = releaseCopy(doc[key], stableBuild, doc.category_slug !== "release-notes");
+    }
+  }
   // 3. Blog Posts (Strict schedule enforcement: future scheduled posts must never be included in production)
   const nowMs = Date.now();
   const blogStatusFilter =
@@ -225,7 +246,7 @@ async function run() {
   // Process markdown AST and TOC for each blog post
   const blog = [];
   for (const raw of filteredBlog) {
-    const bodyMd = String(raw.body_md || raw.bodyMd || "");
+    const bodyMd = releaseCopy(String(raw.body_md || raw.bodyMd || ""), stableBuild, false);
     const locale = String(raw.locale || "en");
     const proc = await processMarkdown(bodyMd, { locale });
     const plain = extractPlainText(bodyMd);
@@ -281,19 +302,6 @@ async function run() {
       updatedAt: raw.updated_at || raw.updatedAt || null,
     });
   }
-
-  // 4. Releases
-  const releasesQuery =
-    "SELECT id, version, channel, release_date, exe_url as download_url, notes_md as changelog, min_version, exe_size, exe_sha256 as sha256, is_latest, is_yanked, published_at FROM releases WHERE is_yanked = 0 ORDER BY published_at DESC;";
-  const rawReleases = await queryD1<typeof stable>(releasesQuery);
-  const current = rawReleases?.find((r) => r.channel === "stable" && r.is_latest && !r.is_yanked);
-  if (
-    target === "production" &&
-    (!current || !/^[a-f0-9]{64}$/.test(current.sha256) || !/^\d+\.\d+\.\d+$/.test(current.version))
-  ) {
-    throw new Error("Missing production stable release. Sync releases before deployment.");
-  }
-  const releases = current && current.version !== "0.0.0-dev" ? rawReleases : [stable];
 
   writeFileSync(resolve(CONTENT_DIR, "categories.json"), JSON.stringify(categories, null, 2) + "\n");
   writeFileSync(resolve(CONTENT_DIR, "docs.json"), JSON.stringify(docs, null, 2) + "\n");

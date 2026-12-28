@@ -30,5 +30,5 @@ export function DownloadView({ locale }: { locale: string }) {
     );
   }
 
-  return <DownloadForm locale={locale} />;
+  return <DownloadForm create={searchParams.get("create") === "1"} locale={locale} />;
 }

@@ -61,7 +61,7 @@ describe("Docs Source", () => {
     expect(article?.slug).toBe("install");
     expect(article?.categorySlug).toBe("getting-started");
     expect(article?.isFallback).toBeFalsy();
-    expect(article?.bodyMd).toContain("[A2]");
+    expect(article?.bodyMd).not.toContain("[A2]");
   });
 
   test("getArticle falls back to English when translation does not exist", () => {
@@ -70,7 +70,7 @@ describe("Docs Source", () => {
     expect(article).toBeDefined();
     expect(article?.slug).toBe("smartscreen");
     expect(article?.isFallback).toBe(true);
-    expect(article?.bodyMd).toContain("[A5]");
+    expect(article?.bodyMd).not.toContain("[A5]");
   });
 
   test("getDocsNavigation returns prev and next articles in sequence", () => {

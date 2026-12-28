@@ -327,18 +327,9 @@ export const meRoutes = new Hono<AppEnv>()
     const session = getSession(c);
     const db = c.get("db");
 
-    const merchant = await db.query.merchants.findFirst({
-      where: and(eq(merchants.ownerUserId, session.user.id), isNull(merchants.deletedAt)),
-      columns: { id: true },
-    });
-
-    const conditions = [eq(feedbackTickets.reporterUserId, session.user.id)];
-    if (merchant) {
-      conditions.push(eq(feedbackTickets.reportedMerchantId, merchant.id));
-    }
-
+    c.header("Cache-Control", "private, no-store");
     const tickets = await db.query.feedbackTickets.findMany({
-      where: or(...conditions),
+      where: eq(feedbackTickets.reporterUserId, session.user.id),
       orderBy: [desc(feedbackTickets.createdAt)],
       columns: {
         id: true,
@@ -346,6 +337,8 @@ export const meRoutes = new Hono<AppEnv>()
         type: true,
         title: true,
         status: true,
+        bodyMd: true,
+        isPublic: true,
         adminResponseMd: true,
         adminRespondedAt: true,
         createdAt: true,

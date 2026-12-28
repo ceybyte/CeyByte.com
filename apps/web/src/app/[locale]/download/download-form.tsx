@@ -12,23 +12,30 @@ import { Label } from "@/components/ui/label";
 
 interface DownloadFormProps {
   locale: string;
+  create?: boolean;
 }
 
-export function DownloadForm({ locale }: DownloadFormProps) {
+export function DownloadForm({ locale, create = false }: DownloadFormProps) {
   const t = useTranslations("gate");
+  const [personal, setPersonal] = useState(false);
+  const [marketingConsent, setMarketing] = useState(false);
   const tCat = useTranslations("categories");
   const tDist = useTranslations("districts");
 
-  const [selectedDistrict, setSelectedDistrict] = useState<District>("colombo");
+  const [selectedDistrict, setSelectedDistrict] = useState<District | "">("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [sameAsPhone, setSameAsPhone] = useState(false);
 
   const [token, setToken] = useState("");
-  const centroid = DISTRICT_CENTROIDS[selectedDistrict] ?? { lat: 6.9271, lng: 79.8612 };
+  const centroid = (selectedDistrict ? DISTRICT_CENTROIDS[selectedDistrict] : null) ?? {
+    lat: 6.9271,
+    lng: 79.8612,
+  };
 
   return (
     <form action="/api/downloads" method="POST" className="mx-auto max-w-xl space-y-6 sm:px-6">
+      {create && <input type="hidden" name="createListing" value="true" />}
       {/* Hidden Fields for No-JS Processing */}
       <input type="hidden" name="preferredLocale" value={locale} />
       <input type="hidden" name="termsVersion" value="2026-10-01" />
@@ -38,11 +45,31 @@ export function DownloadForm({ locale }: DownloadFormProps) {
       <input type="hidden" name="turnstileToken" value={token} />
 
       <div>
-        <h1 className="text-display text-text mt-1 text-2xl font-bold sm:text-3xl">{t("s1.title")}</h1>
-        <p className="text-text-muted mt-2 text-sm leading-relaxed">{t("s1.lead")}</p>
+        <h1 className="text-display text-text mt-1 text-2xl font-bold sm:text-3xl">
+          {create ? t("addShop") : personal ? t("personalTitle") : t("s1.title")}
+        </h1>
+        <p className="text-text-muted mt-2 text-sm leading-relaxed">
+          {personal ? t("personalLead") : t("s1.lead")}
+        </p>
       </div>
 
       <div className="space-y-4">
+        {!create && (
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              className="size-5 shrink-0"
+              name="personal"
+              value="true"
+              checked={personal}
+              onChange={(e) => {
+                setPersonal(e.target.checked);
+                setSelectedDistrict("");
+              }}
+            />
+            {t("personal")}
+          </label>
+        )}
         {/* Full Name */}
         <div className="space-y-1.5">
           <Label htmlFor="nojs-fullName" className="text-xs font-medium">
@@ -57,34 +84,37 @@ export function DownloadForm({ locale }: DownloadFormProps) {
           />
         </div>
 
-        {/* Shop Name */}
-        <div className="space-y-1.5">
-          <Label htmlFor="nojs-shopName" className="text-xs font-medium">
-            {t("shopName.label")}
-          </Label>
-          <Input id="nojs-shopName" name="shopName" required placeholder={t("shopName.placeholder")} />
-        </div>
+        {!personal && (
+          <>
+            {/* Shop Name */}
+            <div className="space-y-1.5">
+              <Label htmlFor="nojs-shopName" className="text-xs font-medium">
+                {t("shopName.label")}
+              </Label>
+              <Input id="nojs-shopName" name="shopName" required placeholder={t("shopName.placeholder")} />
+            </div>
 
-        {/* Category */}
-        <div className="space-y-1.5">
-          <Label htmlFor="nojs-category" className="text-xs font-medium">
-            {t("category.label")}
-          </Label>
-          <select
-            id="nojs-category"
-            name="category"
-            required
-            defaultValue="grocery"
-            className="border-hairline bg-surface-elevated text-text focus-visible:outline-text h-10 w-full rounded-md border px-3 text-sm"
-          >
-            {BUSINESS_CATEGORIES.map((cat) => (
-              <option key={cat} value={cat}>
-                {tCat(cat)}
-              </option>
-            ))}
-          </select>
-        </div>
-
+            {/* Category */}
+            <div className="space-y-1.5">
+              <Label htmlFor="nojs-category" className="text-xs font-medium">
+                {t("category.label")}
+              </Label>
+              <select
+                id="nojs-category"
+                name="category"
+                required
+                defaultValue="grocery"
+                className="border-hairline bg-surface-elevated text-text focus-visible:outline-text h-10 w-full rounded-md border px-3 text-sm"
+              >
+                {BUSINESS_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {tCat(cat)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}
         {/* Phone Number */}
         <div className="space-y-1.5">
           <Label htmlFor="nojs-phone" className="text-xs font-medium">
@@ -112,45 +142,50 @@ export function DownloadForm({ locale }: DownloadFormProps) {
           <p className="text-text-muted text-[11px]">{t("phone.help")}</p>
         </div>
 
-        {/* WhatsApp Number */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="nojs-whatsapp" className="text-xs font-medium">
-              {t("whatsapp.label")}
-            </Label>
-            <label className="text-text-muted hover:text-text flex cursor-pointer items-center gap-1.5 text-xs">
-              <input
-                type="checkbox"
-                checked={sameAsPhone}
-                onChange={(e) => {
-                  setSameAsPhone(e.target.checked);
-                  if (e.target.checked) setWhatsapp(phone);
-                }}
-                className="accent-primary size-3.5 rounded"
-              />
-              <span>{t("whatsapp.same")}</span>
-            </label>
-          </div>
-          <div className="relative flex rounded-md">
-            <span className="border-hairline bg-surface-elevated text-text-muted inline-flex items-center rounded-l-md border border-r-0 px-3 font-mono text-xs select-none">
-              +94
-            </span>
-            <Input
-              id="nojs-whatsapp"
-              name="whatsapp"
-              type="tel"
-              data-ph-no-capture="true"
-              value={sameAsPhone ? phone : whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-              placeholder="77 123 4567"
-              disabled={sameAsPhone}
-              className="rounded-l-none"
-            />
-          </div>
-        </div>
-
+        {!personal && (
+          <>
+            {/* WhatsApp Number */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="nojs-whatsapp" className="text-xs font-medium">
+                  {t("whatsapp.label")}
+                </Label>
+                <label className="text-text-muted hover:text-text flex cursor-pointer items-center gap-1.5 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={sameAsPhone}
+                    onChange={(e) => {
+                      setSameAsPhone(e.target.checked);
+                      if (e.target.checked) setWhatsapp(phone);
+                    }}
+                    className="accent-primary size-3.5 rounded"
+                  />
+                  <span>{t("whatsapp.same")}</span>
+                </label>
+              </div>
+              <div className="relative flex rounded-md">
+                <span className="border-hairline bg-surface-elevated text-text-muted inline-flex items-center rounded-l-md border border-r-0 px-3 font-mono text-xs select-none">
+                  +94
+                </span>
+                <Input
+                  id="nojs-whatsapp"
+                  name="whatsapp"
+                  type="tel"
+                  data-ph-no-capture="true"
+                  value={sameAsPhone ? phone : whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  placeholder="77 123 4567"
+                  disabled={sameAsPhone}
+                  className="rounded-l-none"
+                />
+              </div>
+            </div>
+          </>
+        )}
         <div className="border-hairline-grid border-t pt-4">
-          <h2 className="text-display text-text text-lg font-bold sm:text-xl">{t("s2.title")}</h2>
+          <h2 className="text-display text-text text-lg font-bold sm:text-xl">
+            {personal ? t("region") : t("s2.title")}
+          </h2>
         </div>
 
         {/* District & City */}
@@ -167,6 +202,9 @@ export function DownloadForm({ locale }: DownloadFormProps) {
               onChange={(e) => setSelectedDistrict(e.target.value as District)}
               className="border-hairline bg-surface-elevated text-text focus-visible:outline-text h-10 w-full rounded-md border px-3 text-sm"
             >
+              <option value="" disabled>
+                {t("district.label")}
+              </option>
               {DISTRICTS.map((d) => (
                 <option key={d} value={d}>
                   {tDist(d)}
@@ -177,28 +215,46 @@ export function DownloadForm({ locale }: DownloadFormProps) {
 
           <div className="space-y-1.5">
             <Label htmlFor="nojs-city" className="text-xs font-medium">
-              {t("city.label")}
+              {t("city.label")} {personal && "(" + t("optionalTown") + ")"}
             </Label>
-            <Input id="nojs-city" name="city" required defaultValue="Colombo 01" placeholder="e.g. Pettah" />
+            <Input id="nojs-city" name="city" required={!personal} placeholder="e.g. Pettah" />
           </div>
         </div>
 
-        {/* Public Map Opt-in */}
-        <div className="border-hairline bg-surface-elevated rounded-md border p-3.5">
-          <label className="flex cursor-pointer items-start gap-2.5">
+        {!personal && (
+          <>
+            {/* Public Map Opt-in */}
+            <div className="border-hairline bg-surface-elevated rounded-md border p-3.5">
+              <label className="flex cursor-pointer items-start gap-2.5">
+                <input
+                  type="checkbox"
+                  name="isPublicOnMap"
+                  value="true"
+                  className="accent-primary mt-0.5 size-4 rounded"
+                />
+                <div className="text-xs">
+                  <span className="text-text block font-semibold">{t("public.label")}</span>
+                  <span className="text-text-muted mt-1 block leading-relaxed">{t("public.help")}</span>
+                </div>
+              </label>
+            </div>
+          </>
+        )}
+        {!create && (
+          <label className="flex min-h-11 items-center gap-3 text-sm">
             <input
               type="checkbox"
-              name="isPublicOnMap"
+              className="size-5 shrink-0"
+              name="marketingConsent"
               value="true"
-              className="accent-primary mt-0.5 size-4 rounded"
+              checked={marketingConsent}
+              onChange={(e) => {
+                setMarketing(e.target.checked);
+              }}
             />
-            <div className="text-xs">
-              <span className="text-text block font-semibold">{t("public.label")}</span>
-              <span className="text-text-muted mt-1 block leading-relaxed">{t("public.help")}</span>
-            </div>
+            {t("marketing")}
           </label>
-        </div>
-
+        )}
         {/* Terms Acceptance */}
         <div className="border-hairline bg-surface-elevated rounded-md border p-3.5">
           <label className="flex cursor-pointer items-start gap-2.5">
@@ -226,7 +282,7 @@ export function DownloadForm({ locale }: DownloadFormProps) {
           className="w-full whitespace-normal"
         >
           <Download className="mr-1.5 size-5" />
-          <span>{t("s2.cta")}</span>
+          <span>{create ? t("addShop") : t("s2.cta")}</span>
         </Button>
       </div>
     </form>
