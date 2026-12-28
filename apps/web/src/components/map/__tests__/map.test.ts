@@ -228,7 +228,18 @@ describe("Merchant Map Logic & Coverage", () => {
   });
 
   it("strictly enforces privacy on GeoFeature properties (AC-04.1)", () => {
-    const allowedKeys = new Set(["id", "shopName", "category", "district", "city", "isSupporter", "since"]);
+    const allowedKeys = new Set([
+      "id",
+      "shopName",
+      "openingHours",
+      "showDirections",
+      "hasShopPhoto",
+      "category",
+      "district",
+      "city",
+      "isSupporter",
+      "since",
+    ]);
 
     for (const f of MOCK_FEATURES) {
       const keys = Object.keys(f.properties);

@@ -1,3 +1,5 @@
+import { Link } from "@/i18n/routing";
+import { shops, shopKeys, language, demoTitle } from "@/components/features/shops";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
@@ -37,6 +39,16 @@ export default async function FeaturesPage({ params }: Props) {
   return (
     <div className="bg-canvas min-h-[calc(100vh-var(--header-h))]">
       <FeaturesHero />
+      <nav className="mx-auto flex max-w-6xl flex-wrap gap-x-6 px-5 underline underline-offset-4">
+        {shopKeys.map((shop) => (
+          <Link key={shop} className="py-3" href={"/features/" + shop}>
+            {shops[shop][language(locale)][0]}
+          </Link>
+        ))}
+        <Link className="py-3 font-semibold" href="/demo">
+          {demoTitle[language(locale)]}
+        </Link>
+      </nav>
       <CategorySwitcher />
       <FeaturesSpecMatrix />
       <FinalBannerSection />

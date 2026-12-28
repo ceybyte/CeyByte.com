@@ -82,6 +82,24 @@ describe("Owner-Scoped /api/me Endpoints (F-09 / AC-09.2)", () => {
     expect(body.data.listing.shopName).toBe("Kumara Stores");
     expect(body.data.listing.telegram).toBe("@anura_shop");
     expect(body.data.listing.isPublicOnMap).toBe(true);
+    const patch = (data: unknown) =>
+      call("/me/listing", { method: "PATCH", cookie: session.cookie, body: JSON.stringify(data) });
+    expect((await patch({ shopPhoto: "invalid" })).status).toBe(422);
+    const key = `shop-photos/${merchantId}.jpg`;
+    const photo = btoa("\xff\xd8\xff" + "a".repeat(80) + "\xff\xd9");
+    const saved = await patch({ openingHours: "8 am – 6 pm", showDirections: false, shopPhoto: photo });
+    expect(saved.status).toBe(200);
+    const profile = (await saved.json()) as { data: { listing: { publicId: string } } };
+    expect(profile.data.listing).toMatchObject({
+      showDirections: false,
+      hasShopPhoto: true,
+      openingHours: "8 am – 6 pm",
+    });
+    const url = "/merchants/" + profile.data.listing.publicId + "/photo";
+    expect((await call(url)).status).toBe(200);
+    expect((await call("/uploads/direct/" + encodeURIComponent(key))).status).toBe(404);
+    expect((await patch({ isPublicOnMap: false })).status).toBe(200);
+    expect((await call(url)).status).toBe(404);
   });
 
   it("enforces strict access isolation: user B cannot modify user A's listing (AC-09.2)", async () => {

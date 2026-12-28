@@ -109,7 +109,7 @@ describe("Admin Console UI (S14, F-08 M1)", () => {
     expect(html).toContain("Markdown Source");
     expect(html).toContain("Preview");
     expect(html).toContain("Windows Installation Steps");
-    expect(html).toContain("Save Draft");
+    expect(html).toContain("Save changes");
     expect(html).toContain("Publish &amp; Rebuild");
   });
 });

@@ -23,6 +23,7 @@ export interface AdminMerchant {
   isPublicOnMap: boolean;
   isSupporter: boolean;
   supporterSince?: string | null;
+  ownerUserId?: string | null;
   createdAt: string | number;
   updatedAt: string | number;
 }
@@ -164,6 +165,41 @@ export async function fetchDocsCategories(): Promise<{ items: AdminDocCategory[]
   return request<{ items: AdminDocCategory[] }>("/api/admin/docs/categories");
 }
 
+export async function fetchDocArticles(params?: {
+  category?: string;
+  locale?: string;
+  search?: string;
+}): Promise<{ items: AdminDocArticle[] }> {
+  const query = new URLSearchParams();
+  if (params?.category && params.category !== "all") query.set("category", params.category);
+  if (params?.locale && params.locale !== "all") query.set("locale", params.locale);
+  if (params?.search) query.set("search", params.search);
+  const qs = query.toString();
+  return request<{ items: AdminDocArticle[] }>(`/api/admin/docs/articles${qs ? `?${qs}` : ""}`);
+}
+
+export async function createDocArticle(body: {
+  categorySlug: string;
+  slug: string;
+  locale?: "en" | "si" | "ta";
+  title: string;
+  summary?: string;
+  bodyMd: string;
+  status?: "draft" | "published";
+  sortOrder?: number;
+}): Promise<AdminDocArticle> {
+  return request<AdminDocArticle>("/api/admin/docs/articles", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function deleteDocArticle(id: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(`/api/admin/docs/articles/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 export async function fetchDocArticle(id: string): Promise<AdminDocArticle> {
   return request<AdminDocArticle>(`/api/admin/docs/articles/${id}`);
 }
@@ -207,6 +243,37 @@ export async function updateRelease(
     method: "PATCH",
     body: JSON.stringify(body),
   });
+}
+
+export async function createRelease(body: {
+  version: string;
+  channel?: "stable" | "beta";
+  title: string;
+  notesMd?: string;
+  minOs?: string;
+  releaseDate: string;
+  exeName: string;
+  exeUrl: string;
+  exeSize: number;
+  exeSha256: string;
+}): Promise<AdminRelease> {
+  return request<AdminRelease>("/api/admin/releases", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function linkMerchantUser(
+  id: string,
+  body: { email?: string; userId?: string },
+): Promise<{ merchantId: string; ownerUserId: string }> {
+  return request<{ merchantId: string; ownerUserId: string }>(
+    `/api/admin/merchants/${encodeURIComponent(id)}/link-user`,
+    {
+      method: "POST",
+      body: JSON.stringify(body),
+    },
+  );
 }
 
 export async function fetchAuditLog(): Promise<{ items: AdminAuditEntry[] }> {
@@ -463,5 +530,56 @@ export async function presignAdminBlogMedia(file: {
   return request<{ uploadUrl: string; key: string; expiresAt: number }>("/api/admin/media/presign", {
     method: "POST",
     body: JSON.stringify(file),
+  });
+}
+
+/* =====================================================================
+ * USERS (F-08)
+ * ===================================================================== */
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  image?: string | null;
+  role: "merchant" | "admin";
+  banned: boolean;
+  banReason?: string | null;
+  banExpires?: string | number | null;
+  locale: "en" | "si" | "ta";
+  createdAt: string | number;
+  updatedAt: string | number;
+}
+
+export async function fetchAdminUsers(params?: {
+  search?: string;
+  role?: string;
+  banned?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<{ items: AdminUser[]; total: number }> {
+  const query = new URLSearchParams();
+  if (params?.search) query.set("search", params.search);
+  if (params?.role && params.role !== "all") query.set("role", params.role);
+  if (params?.banned && params.banned !== "all") query.set("banned", params.banned);
+  if (params?.limit) query.set("limit", String(params.limit));
+  if (params?.offset) query.set("offset", String(params.offset));
+  const qs = query.toString();
+  return request<{ items: AdminUser[]; total: number }>(`/api/admin/users${qs ? `?${qs}` : ""}`);
+}
+
+export async function updateAdminUser(
+  id: string,
+  body: {
+    role?: "merchant" | "admin";
+    banned?: boolean;
+    banReason?: string | null;
+    banExpires?: number | null;
+  },
+): Promise<AdminUser> {
+  return request<AdminUser>(`/api/admin/users/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
   });
 }

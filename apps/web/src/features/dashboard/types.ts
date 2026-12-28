@@ -1,6 +1,9 @@
 export interface MerchantListing {
   id: string;
   publicId: string;
+  openingHours?: string | null;
+  showDirections?: boolean;
+  hasShopPhoto?: boolean;
   shopName: string;
   category: string;
   district: string;

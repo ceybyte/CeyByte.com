@@ -3,7 +3,11 @@ import html, json, re, shutil, sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-docs = Path(sys.argv[1]) / 'docs'
+project = Path(sys.argv[1])
+version = re.search(r'^version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"', (project / "pyproject.toml").read_text(), re.M)[1]
+if len(sys.argv)>2 and version!=sys.argv[2]:
+    raise ValueError("The guide version does not match the release")
+docs = project / 'docs'
 source = docs / 'user_guide'
 public = root / 'apps/web/public/guides'
 public.mkdir(exist_ok=True)
@@ -11,12 +15,13 @@ topics = 'getting-started getting-started cashiering cashiering products-invento
 slugs = 'setup-wizard dashboard checkout shifts product-catalog stock-control purchase-orders credit-and-loyalty pricing warranty-claims invoices reports users-and-roles settings network-and-backup workflows troubleshooting'.split()
 
 def clean(text):
-    return ' '.join(html.unescape(re.sub('<[^>]*>', ' ', text)).split()).replace('{{VERSION}}','1.5.0')
+    return ' '.join(html.unescape(re.sub('<[^>]*>', ' ', text)).split()).replace('{{VERSION}}',version)
 
 articles = []
 for lang in ('en','si','ta'):
     pdf = docs / ('UserGuide' + ('' if lang == 'en' else '_'+lang) + '.pdf')
-    shutil.copyfile(pdf,public/(lang+'.pdf'))
+    if not pdf.read_bytes().startswith(b'%PDF-'):
+        raise ValueError(f'Invalid guide: {lang}')
     raw = '\n'.join(p.read_text() for p in sorted((source/lang).glob('chapters*.html')))
     chapters = re.split(r'<section[^>]*id="ch-([0-9]+)"[^>]*>',raw)[1:]
     assert len(chapters)==34, lang
@@ -34,4 +39,9 @@ for lang in ('en','si','ta'):
         lines=[line for line in lines if line and not line.isdigit() and '{{' not in line]
         slug=slugs[idx]
         articles.append(dict(id='manual-'+slug+'-'+lang,translation_key='manual-'+slug,locale=lang,category_slug=topics[idx],slug=slug,title=title,summary=next((x for x in lines if len(x)>55),title)[:180],body_md='\n\n'.join(lines),status='published',sort_order=100+idx))
+if len(set(a['id'] for a in articles))!=51:
+    raise ValueError("Expected 17 distinct chapters per language")
+for lang in ('en','si','ta'):
+    pdf = docs / ('UserGuide' + ('' if lang == 'en' else '_'+lang) + '.pdf')
+    shutil.copyfile(pdf,public/(lang+'.pdf'))
 (root/'content/user-guide.json').write_text(json.dumps(articles,ensure_ascii=False,indent=2)+'\n')

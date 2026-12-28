@@ -2,6 +2,9 @@
 
 export interface PopupData {
   id: string;
+  openingHours?: string | null;
+  showDirections?: boolean;
+  hasShopPhoto?: boolean;
   shopName: string;
   category: string;
   district: string;
@@ -52,11 +55,17 @@ export function formatPopupHtml(data: PopupData, labels: PopupLabels): string {
       <div style="font-size:11px;font-family:monospace;color:#71717A;margin-bottom:6px;">
         ${escapeHtml(sinceText)}
       </div>
+      ${data.hasShopPhoto ? `<img src="/api/merchants/${encodeURIComponent(data.id)}/photo" alt="" style="width:100%;height:110px;object-fit:cover">` : ""}
+      ${data.openingHours ? `<p style="overflow-wrap:anywhere">${escapeHtml(data.openingHours)}</p>` : ""}
       ${supporterBadge}
       <div style="border-top:1px solid #27272A;margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:6px;">
-        <a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" style="color:#0393DD;font-size:12px;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
-          ${escapeHtml(labels.directions)} &rarr;
-        </a>
+        ${
+          data.showDirections === false
+            ? ""
+            : `<a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" style="color:#0393DD;font-size:12px;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
+          ${escapeHtml(labels.directions)}
+        </a>`
+        }
         <a href="${reportUrl}" target="_blank" rel="noopener noreferrer" style="color:#71717A;font-size:11px;text-decoration:none;">
           ${escapeHtml(labels.report)}
         </a>

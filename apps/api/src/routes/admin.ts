@@ -1,3 +1,5 @@
+import { notifyReporter } from "../lib/release-notifications";
+import { z } from "zod";
 import type { District, DonationStatus, MerchantStatus } from "@cbpos/shared";
 import {
   adminAuditLog,
@@ -9,6 +11,7 @@ import {
   merchants,
   releases,
   users,
+  sessions,
 } from "@cbpos/shared/db/schema";
 import { and, asc, gte, count, desc, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { Hono } from "hono";
@@ -308,8 +311,137 @@ export const adminRoutes = new Hono<AppEnv>()
     const cats = await db.select().from(docsCategories).orderBy(docsCategories.sortOrder);
     return c.json({
       ok: true,
-      data: { items: cats },
+      data: { items: cats.map((c) => ({ ...c, nameEn: c.titleEn, nameSi: c.titleSi, nameTa: c.titleTa })) },
     } as const);
+  })
+
+  // 7b. Docs Articles List
+  .get("/admin/docs/articles", async (c) => {
+    const db = c.get("db");
+    const category = c.req.query("category");
+    const locale = c.req.query("locale");
+    const search = c.req.query("search");
+
+    const conditions = [];
+    if (category && category !== "all") {
+      conditions.push(eq(docsCategories.slug, category));
+    }
+    if (locale && locale !== "all") {
+      conditions.push(eq(docsArticles.locale, locale as "en" | "si" | "ta"));
+    }
+    if (search && search.trim().length > 0) {
+      const q = `%${search.trim()}%`;
+      const sCond = or(like(docsArticles.title, q), like(docsArticles.slug, q));
+      if (sCond) conditions.push(sCond);
+    }
+
+    const rows = await db
+      .select({
+        id: docsArticles.id,
+        translationKey: docsArticles.translationKey,
+        locale: docsArticles.locale,
+        categoryId: docsArticles.categoryId,
+        categorySlug: docsCategories.slug,
+        slug: docsArticles.slug,
+        title: docsArticles.title,
+        summary: docsArticles.summary,
+        bodyMd: docsArticles.bodyMd,
+        status: docsArticles.status,
+        sortOrder: docsArticles.sortOrder,
+        publishedAt: docsArticles.publishedAt,
+        createdAt: docsArticles.createdAt,
+        updatedAt: docsArticles.updatedAt,
+      })
+      .from(docsArticles)
+      .leftJoin(docsCategories, eq(docsArticles.categoryId, docsCategories.id))
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .orderBy(asc(docsArticles.sortOrder), desc(docsArticles.createdAt));
+
+    return c.json({
+      ok: true,
+      data: { items: rows },
+    } as const);
+  })
+
+  // 7c. Create Doc Article
+  .post("/admin/docs/articles", async (c) => {
+    const db = c.get("db");
+    const parsed = z
+      .object({
+        categorySlug: z.string().min(1),
+        slug: z
+          .string()
+          .trim()
+          .toLowerCase()
+          .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+        locale: z.enum(["en", "si", "ta"]).optional(),
+        title: z.string().trim().min(1),
+        summary: z.string().optional(),
+        bodyMd: z.string().trim().min(1),
+        status: z.enum(["draft", "published"]).optional(),
+        sortOrder: z.number().int().optional(),
+      })
+      .safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) throw new ApiError("VALIDATION_FAILED");
+    const body = parsed.data;
+    const cat = await db
+      .select()
+      .from(docsCategories)
+      .where(or(eq(docsCategories.slug, body.categorySlug), eq(docsCategories.id, body.categorySlug)))
+      .get();
+    if (!cat) throw new ApiError("NOT_FOUND");
+
+    const id = `doc_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    const newDoc = {
+      id,
+      translationKey: `doc_grp_${body.slug.toLowerCase().replace(/[^a-z0-9-]/g, "")}`,
+      locale: body.locale ?? "en",
+      categoryId: cat.id,
+      slug: body.slug.toLowerCase().replace(/[^a-z0-9-]/g, ""),
+      title: body.title,
+      summary: body.summary ?? "",
+      bodyMd: body.bodyMd,
+      status: body.status ?? "draft",
+      sortOrder: Number(body.sortOrder ?? 0),
+      publishedAt: body.status === "published" ? new Date() : null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    await db.insert(docsArticles).values(newDoc);
+
+    const user = c.get("session")?.user;
+    await auditInsert(db, {
+      actorUserId: user?.id ?? null,
+      action: "doc.create",
+      entityType: "doc",
+      entityId: id,
+      diff: { after: newDoc },
+    });
+
+    return c.json({ ok: true, data: { ...newDoc, categorySlug: cat.slug } } as const);
+  })
+
+  // 7d. Delete Doc Article
+  .delete("/admin/docs/articles/:id", async (c) => {
+    const db = c.get("db");
+    const id = c.req.param("id");
+    const existing = await db.select().from(docsArticles).where(eq(docsArticles.id, id)).get();
+    if (!existing) throw new ApiError("NOT_FOUND");
+
+    await db.delete(docsArticles).where(eq(docsArticles.id, id));
+    if (existing.status === "published") c.executionCtx.waitUntil(triggerRebuild(c.env, "doc_deleted"));
+
+    const user = c.get("session")?.user;
+    await auditInsert(db, {
+      actorUserId: user?.id ?? null,
+      action: "doc.delete",
+      entityType: "doc",
+      entityId: id,
+      diff: { before: existing },
+    });
+
+    return c.json({ ok: true, data: { deleted: true } } as const);
   })
 
   // 8. Single Doc Article
@@ -398,6 +530,67 @@ export const adminRoutes = new Hono<AppEnv>()
       entityType: "release",
     });
     return c.json({ ok: true, data: result } as const);
+  })
+
+  // 12b. Manual Release Entry Fallback (01-PRD §F-08)
+  .post("/admin/releases", async (c) => {
+    const db = c.get("db");
+    const parsed = z
+      .object({
+        version: z.string().regex(/^v?\d+\.\d+\.\d+$/),
+        channel: z.enum(["stable", "beta"]).optional(),
+        title: z.string().trim().min(1),
+        notesMd: z.string().optional(),
+        minOs: z.string().optional(),
+        releaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        exeName: z.string(),
+        exeUrl: z.string(),
+        exeSize: z.number().int().positive(),
+        exeSha256: z.string().regex(/^[a-fA-F0-9]{64}$/),
+      })
+      .safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) throw new ApiError("VALIDATION_FAILED");
+    const body = parsed.data;
+    const version = body.version.replace(/^v/, "");
+    if (
+      body.exeName !== `CBPOSSetup-${version}.exe` ||
+      body.exeUrl !==
+        `https://github.com/ceybyte/cbpos-releases/releases/download/v${version}/${body.exeName}`
+    )
+      throw new ApiError("VALIDATION_FAILED");
+    const id = `rel_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+    const newRelease = {
+      id,
+      version: body.version.replace(/^v/, ""),
+      channel: body.channel ?? "stable",
+      title: body.title,
+      notesMd: body.notesMd ?? "",
+      minOs: body.minOs ?? "Windows 10 or later",
+      releaseDate: body.releaseDate,
+      publishedAt: new Date(),
+      exeName: body.exeName,
+      exeUrl: body.exeUrl,
+      exeSize: Number(body.exeSize),
+      exeSha256: body.exeSha256,
+      isLatest: false,
+      isYanked: false,
+      source: "manual" as const,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    await db.insert(releases).values(newRelease);
+
+    const user = c.get("session")?.user;
+    await auditInsert(db, {
+      actorUserId: user?.id ?? null,
+      action: "release.manual_create",
+      entityType: "release",
+      entityId: id,
+      diff: { after: newRelease },
+    });
+
+    return c.json({ ok: true, data: newRelease } as const);
   })
 
   // 13. Update Release (Yank / Notes)
@@ -574,7 +767,8 @@ export const adminRoutes = new Hono<AppEnv>()
     }
     if (d.duplicateOfId !== undefined) updates.duplicateOfId = d.duplicateOfId;
     if (d.resolvedInReleaseId !== undefined) updates.resolvedInReleaseId = d.resolvedInReleaseId;
-    if (d.isPublic !== undefined) updates.isPublic = d.isPublic;
+    if (d.isPublic !== undefined)
+      updates.isPublic = d.isPublic && !["question", "listing_report"].includes(ticket.type);
 
     // Approve screenshot: copy object to public bucket
     if (d.approveScreenshot && ticket.screenshotKey && !ticket.screenshotPublicKey) {
@@ -622,6 +816,22 @@ export const adminRoutes = new Hono<AppEnv>()
       .where(eq(feedbackTickets.id, id))
       .get();
 
+    if (
+      updated?.status === "shipped" &&
+      updated.resolvedInReleaseId &&
+      ticket.reporterUserId &&
+      ticket.type === "bug" &&
+      (ticket.status !== "shipped" || ticket.resolvedInReleaseId !== updated.resolvedInReleaseId)
+    ) {
+      c.executionCtx.waitUntil(
+        notifyReporter(
+          c.env,
+          ticket.reporterUserId,
+          updated.resolvedInReleaseId,
+          formatTicketNumber(ticket.publicNumber),
+        ),
+      );
+    }
     return c.json({
       ok: true,
       data: {
@@ -868,4 +1078,140 @@ export const adminRoutes = new Hono<AppEnv>()
         status: "rejected",
       },
     });
+  })
+
+  // 17. Users Management (01-PRD §F-08, S14)
+  .get("/admin/users", async (c) => {
+    const db = c.get("db");
+    const search = c.req.query("search");
+    const role = c.req.query("role");
+    const banned = c.req.query("banned");
+    const limit = Math.min(Number(c.req.query("limit") ?? 50), 100);
+    const offset = Number(c.req.query("offset") ?? 0);
+
+    const conditions = [];
+    if (role && role !== "all") {
+      conditions.push(eq(users.role, role as "merchant" | "admin"));
+    }
+    if (banned && banned !== "all") {
+      conditions.push(eq(users.banned, banned === "true"));
+    }
+    if (search && search.trim().length > 0) {
+      const q = `%${search.trim()}%`;
+      const sCond = or(like(users.name, q), like(users.email, q));
+      if (sCond) conditions.push(sCond);
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+    const [items, totalResult] = await Promise.all([
+      db
+        .select({
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          emailVerified: users.emailVerified,
+          image: users.image,
+          role: users.role,
+          banned: users.banned,
+          banReason: users.banReason,
+          banExpires: users.banExpires,
+          locale: users.locale,
+          createdAt: users.createdAt,
+          updatedAt: users.updatedAt,
+        })
+        .from(users)
+        .where(whereClause)
+        .orderBy(desc(users.createdAt), desc(users.id))
+        .limit(limit)
+        .offset(offset),
+      db.select({ n: count() }).from(users).where(whereClause),
+    ]);
+
+    return c.json({
+      ok: true,
+      data: {
+        items,
+        total: totalResult[0]?.n ?? 0,
+      },
+    } as const);
+  })
+
+  // 18. Update User (Role, Ban/Unban) (Audited)
+  .patch("/admin/users/:id", async (c) => {
+    const db = c.get("db");
+    const id = c.req.param("id");
+    const existing = await db.select().from(users).where(eq(users.id, id)).get();
+    if (!existing) throw new ApiError("NOT_FOUND");
+
+    const currentUser = c.get("session")?.user;
+    const input = z
+      .object({
+        role: z.enum(["merchant", "admin"]).optional(),
+        banned: z.boolean().optional(),
+        banReason: z.string().trim().max(500).nullable().optional(),
+        banExpires: z.number().int().positive().max(8640000000000000).nullable().optional(),
+      })
+      .strict()
+      .safeParse(await c.req.json().catch(() => null));
+    if (!input.success || (input.data.banned === undefined && input.data.role === undefined))
+      throw new ApiError("VALIDATION_FAILED");
+    const body = input.data;
+    // Prevent demoting or banning oneself
+    if (currentUser?.id === id) {
+      if (body.role && body.role !== "admin") {
+        return c.json({ ok: false, error: "CANNOT_DEMOTE_SELF" }, 400);
+      }
+      if (body.banned === true) {
+        return c.json({ ok: false, error: "CANNOT_BAN_SELF" }, 400);
+      }
+    }
+
+    const updates: Partial<typeof users.$inferInsert> = { updatedAt: new Date() };
+    if (body.role !== undefined) updates.role = body.role;
+    if (body.banned !== undefined) {
+      updates.banned = body.banned;
+      updates.banReason = body.banned ? (body.banReason ?? null) : null;
+      updates.banExpires = body.banned && body.banExpires ? new Date(body.banExpires) : null;
+    }
+
+    const save = db.update(users).set(updates).where(eq(users.id, id));
+    if (body.banned || (body.role && body.role !== existing.role)) {
+      await db.batch([save, db.delete(sessions).where(eq(sessions.userId, id))]);
+    } else await save;
+
+    await auditInsert(db, {
+      actorUserId: currentUser?.id ?? null,
+      action: "user.update",
+      entityType: "user",
+      entityId: id,
+      diff: {
+        before: { role: existing.role, banned: existing.banned },
+        after: { role: updates.role, banned: updates.banned },
+      },
+    });
+
+    const updated = await db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        image: users.image,
+        role: users.role,
+        banned: users.banned,
+        banReason: users.banReason,
+        banExpires: users.banExpires,
+        locale: users.locale,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+      })
+      .from(users)
+      .where(eq(users.id, id))
+      .get();
+
+    return c.json({
+      ok: true,
+      data: updated,
+    } as const);
   });

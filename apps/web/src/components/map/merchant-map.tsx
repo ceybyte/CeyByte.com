@@ -239,6 +239,9 @@ export function MerchantMap({
         const popupData = {
           id: p.id,
           shopName: p.shopName,
+          openingHours: p.openingHours,
+          hasShopPhoto: p.hasShopPhoto,
+          showDirections: p.showDirections,
           category: localizedCat,
           district: p.district,
           city: p.city,
@@ -440,6 +443,9 @@ export function MerchantMap({
     const popupData = {
       id: p.id,
       shopName: p.shopName,
+      openingHours: p.openingHours,
+      hasShopPhoto: p.hasShopPhoto,
+      showDirections: p.showDirections,
       category: localizedCat,
       district: p.district,
       city: p.city,

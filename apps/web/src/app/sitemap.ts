@@ -1,3 +1,4 @@
+import { shopKeys } from "@/components/features/shops";
 // Static sitemap generated at build time covering all known routes × 3 locales.
 export const dynamic = "force-static";
 
@@ -10,6 +11,10 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ceybyte.com";
 const STATIC_PATHS = [
   "/",
   "/map/",
+  "/roadmap/",
+  "/demo/",
+  "/features/",
+  ...shopKeys.map((shop) => "/features/" + shop + "/"),
   "/docs/",
   "/docs/shortcuts/print/",
   "/releases/",

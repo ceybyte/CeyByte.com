@@ -157,6 +157,9 @@ export const merchants = sqliteTable(
     lng: real("lng").notNull(),
     locationSource: text("location_source", { enum: LOCATION_SOURCES }).notNull(),
 
+    openingHours: text("opening_hours"),
+    showDirections: bool("show_directions").notNull().default(true),
+    hasShopPhoto: bool("has_shop_photo").notNull().default(false),
     isPublicOnMap: bool("is_public_on_map").notNull().default(false),
     status: text("status", { enum: MERCHANT_STATUSES }).notNull().default("listed"),
 

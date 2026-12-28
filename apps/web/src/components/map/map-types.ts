@@ -1,5 +1,8 @@
 export interface GeoProperties {
   id: string;
+  openingHours?: string | null;
+  showDirections?: boolean;
+  hasShopPhoto?: boolean;
   shopName: string;
   category: string;
   district: string;
