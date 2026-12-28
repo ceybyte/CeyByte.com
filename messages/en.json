@@ -453,6 +453,8 @@
     "windowsReq": "Windows 10 or later"
   },
   "blog": {
+    "searchPosts": "Search articles",
+    "readArticle": "Read article",
     "title": "Blog",
     "lead": "Release notes in plain language, tax changes explained, and stories from shops using CB POS.",
     "tags": {

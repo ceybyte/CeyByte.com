@@ -1,3 +1,4 @@
+import { Artwork, ProductFigure } from "@/features/blog/components/Artwork";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -67,7 +68,9 @@ export default async function BlogPostPage({
       )
     : "";
 
-  const related = getRelatedPosts(post.slug, post.tags, locale, 2);
+  const related = getRelatedPosts(post.slug, post.tags, locale, 3);
+  const body = post.html.replace(/^\s*<h1\b[^>]*>[\s\S]*?<\/h1>/i, "");
+  const split = body.match(/^\s*(?:<h2\b[^>]*>[\s\S]*?<\/h2>\s*)?<p\b[^>]*>[\s\S]*?<\/p>/i)?.[0].length ?? 0;
   const currentUrl = `https://ceybyte.com/${locale}/blog/${post.slug}`;
 
   const jsonLd = {
@@ -102,7 +105,7 @@ export default async function BlogPostPage({
       {/* JSON-LD Structured Data */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <article className="mx-auto max-w-3xl px-5 py-7 md:py-12">
+      <article className="mx-auto max-w-6xl px-5 py-7 md:py-12">
         {/* Back Navigation */}
         <div className="mb-8">
           <Link
@@ -118,64 +121,69 @@ export default async function BlogPostPage({
         {post.isFallback && <AlsoInEnglishBanner title={t("alsoInEnglish")} lead={t("alsoInEnglishLead")} />}
 
         {/* Article Header */}
-        <header className="space-y-4">
-          {/* Metadata Strip */}
-          <div className="text-muted flex flex-wrap items-center gap-3 text-sm">
-            {post.tags.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5">
-                <Tag className="text-azure-text h-3.5 w-3.5" />
-                {post.tags.map((tag) => (
-                  <span key={tag} className="text-azure-text font-semibold capitalize">
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            )}
+        <header className="border-hairline grid items-center gap-7 border-b pb-10 lg:grid-cols-2 lg:gap-12">
+          <div className="space-y-4">
+            {/* Metadata Strip */}
+            <div className="text-muted flex flex-wrap items-center gap-3 text-sm">
+              {post.tags.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Tag className="text-azure-text h-3.5 w-3.5" />
+                  {post.tags.map((tag) => (
+                    <span key={tag} className="text-azure-text font-semibold capitalize">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
 
-            {dateFormatted && (
-              <div className="text-muted flex items-center gap-1.5">
-                <Calendar className="text-muted h-3.5 w-3.5" />
-                <span>{dateFormatted}</span>
-              </div>
-            )}
+              {dateFormatted && (
+                <div className="text-muted flex items-center gap-1.5">
+                  <Calendar className="text-muted h-3.5 w-3.5" />
+                  <span>{dateFormatted}</span>
+                </div>
+              )}
 
-            <div className="text-azure-text flex items-center gap-1.5 font-semibold">
-              <Clock className="h-3.5 w-3.5" />
-              <span>{t("readingTime", { minutes: post.readingMinutes })}</span>
+              <div className="text-azure-text flex items-center gap-1.5 font-semibold">
+                <Clock className="h-3.5 w-3.5" />
+                <span>{t("readingTime", { minutes: post.readingMinutes })}</span>
+              </div>
             </div>
+
+            {/* Title */}
+            <h1 className="text-foreground text-3xl leading-[1.15] font-extrabold tracking-tight md:text-5xl">
+              {post.title}
+            </h1>
+
+            {post.author && (
+              <p className="text-sm">
+                By{" "}
+                <a href={post.author.url} className="text-azure-text underline underline-offset-4">
+                  {post.author.name}
+                </a>
+              </p>
+            )}
+            {/* Excerpt */}
+            <p className="text-muted text-lg leading-relaxed font-normal md:text-xl">{post.excerpt}</p>
           </div>
-
-          {/* Title */}
-          <h1 className="text-foreground text-3xl leading-[1.15] font-extrabold tracking-tight md:text-5xl">
-            {post.title}
-          </h1>
-
-          {post.author && (
-            <p className="text-sm">
-              By{" "}
-              <a href={post.author.url} className="text-azure-text underline underline-offset-4">
-                {post.author.name}
-              </a>
-            </p>
-          )}
-          {/* Excerpt */}
-          <p className="text-muted text-lg leading-relaxed font-normal md:text-xl">{post.excerpt}</p>
+          <Artwork post={post} priority />
         </header>
 
         {/* Article Body */}
-        <div className="pt-6 pb-10">
-          <div className="prose-ceybyte max-w-none" dangerouslySetInnerHTML={{ __html: post.html }} />
+        <div className="mx-auto max-w-[45rem] pt-9">
+          <div className="prose-ceybyte pb-10 text-lg leading-relaxed [overflow-wrap:anywhere] [&_img]:mx-auto [&_img]:my-8 [&_img]:rounded-xl [&_table]:block [&_table]:overflow-x-auto">
+            {split > 0 && <div dangerouslySetInnerHTML={{ __html: body.slice(0, split) }} />}
+            <ProductFigure post={post} />
+            <div dangerouslySetInnerHTML={{ __html: split > 0 ? body.slice(split) : body }} />
+          </div>
+          {/* Share Buttons */}
+          <ShareButtons
+            title={post.title}
+            url={currentUrl}
+            copyLabel={t("copyLink")}
+            copiedLabel={t("linkCopied")}
+            shareLabel={t("share")}
+          />
         </div>
-
-        {/* Share Buttons */}
-        <ShareButtons
-          title={post.title}
-          url={currentUrl}
-          copyLabel={t("copyLink")}
-          copiedLabel={t("linkCopied")}
-          shareLabel={t("share")}
-        />
-
         {/* Related Posts */}
         <RelatedPosts
           posts={related}

@@ -20,7 +20,7 @@ export function RelatedPosts({
   return (
     <section className="border-hairline mt-16 space-y-6 border-t pt-10">
       <h3 className="text-foreground text-xl font-bold tracking-tight">{title}</h3>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {posts.map((post) => (
           <PostCard
             key={post.id}
