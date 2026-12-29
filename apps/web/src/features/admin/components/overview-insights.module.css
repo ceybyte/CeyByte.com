@@ -1,0 +1,270 @@
+.insights,
+.resources {
+  --insight-mint: #36cfac;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+:global([data-theme="light"]) .insights {
+  --insight-mint: #087a64;
+}
+.insights h2,
+.resources h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.insights h2 {
+  margin-bottom: 1.1rem;
+}
+.pair,
+.section,
+.shortcuts {
+  border-top: 1px solid var(--hairline);
+  padding-block: 1.6rem;
+}
+.pair,
+.geography,
+.meters {
+  display: grid;
+  gap: 1.75rem;
+  align-items: start;
+}
+.clear {
+  color: var(--insight-mint);
+}
+.track {
+  height: 0.55rem;
+  display: flex;
+  border-radius: 0.3rem;
+  overflow: hidden;
+  background: var(--hairline);
+}
+.track span {
+  transform-origin: left;
+}
+.key {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.45rem;
+  border-radius: 3px;
+}
+.row,
+.shortcuts a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+  min-height: 3.3rem;
+  transition: color 0.16s;
+}
+.row:hover,
+.shortcuts a:hover,
+.ranks button:hover {
+  color: var(--azure-text);
+}
+.row svg,
+.shortcuts svg {
+  flex-shrink: 0;
+}
+.spark {
+  justify-content: space-around;
+  position: relative;
+  height: 3.8rem;
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  flex: 1;
+  min-width: 8rem;
+  max-width: 16rem;
+}
+.spark span {
+  flex: 1;
+  max-width: 1rem;
+  min-height: 3px;
+  border-radius: 2px;
+  transform-origin: bottom;
+}
+.spark span[data-active="true"] {
+  background: var(--azure) !important;
+}
+.matrix {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  max-width: 20rem;
+  width: 100%;
+  justify-self: center;
+}
+.matrix button {
+  font-size: 0.75rem;
+  min-height: 2.6rem;
+  border-radius: 6px;
+  background: var(--surface-elevated);
+  font-weight: 600;
+}
+.matrix button:disabled {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+.matrix button:is(:hover:not(:disabled), [aria-pressed="true"]) {
+  outline: 2px solid var(--azure);
+}
+.ranks {
+  max-height: 14rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-inline: 0.25rem;
+  scrollbar-width: thin;
+}
+.ranks .track {
+  height: 0.4rem;
+}
+.shortcuts {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, 1fr);
+  border-bottom: 1px solid var(--hairline);
+}
+.shortcuts a {
+  line-height: 1.35;
+  border-radius: 8px;
+  padding: 0.65rem;
+  font-size: 0.84rem;
+  background: var(--surface);
+}
+.shortcuts svg {
+  color: var(--azure-text);
+}
+.shortcuts a:hover {
+  background: var(--surface-elevated);
+}
+.meters {
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  background: var(--surface);
+  border-radius: 14px;
+  gap: 1.25rem;
+}
+.meters > div:first-child {
+  grid-column: 1/-1;
+}
+.number {
+  display: block;
+  font-size: 1.5rem;
+  margin-top: 0.25rem;
+}
+@container (min-width:34rem) {
+  .geography {
+    grid-template-columns: 1fr 1fr;
+  }
+  .geography > div:last-child {
+    grid-column: 1/-1;
+  }
+  .shortcuts {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@container (min-width:43rem) {
+  .pair {
+    grid-template-columns: 0.86fr 1.14fr;
+  }
+  .pair > section + section {
+    border-left: 1px solid var(--hairline);
+    padding-left: 1.75rem;
+  }
+  .meters {
+    grid-template-columns: 1.4fr 1fr 1fr;
+  }
+  .meters > div:first-child {
+    grid-column: auto;
+  }
+  .meters > div + div {
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--hairline);
+  }
+}
+@container (min-width:49rem) {
+  .geography {
+    grid-template-columns: 0.85fr 1fr 1.15fr;
+    align-items: center;
+  }
+  .geography > div:last-child {
+    grid-column: auto;
+    align-self: start;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track span {
+    animation: fill-bar 0.45s ease-out backwards;
+    transition: width 0.25s;
+  }
+  .spark span {
+    animation: rise 0.38s ease-out backwards;
+  }
+  .number {
+    animation: count-in 0.25s ease-out;
+  }
+  .arc {
+    animation: draw-ring 0.7s ease-out;
+    transition: stroke-dashoffset 0.35s;
+  }
+  .shortcuts svg,
+  .row svg {
+    transition: transform 0.18s ease-out;
+  }
+  .shortcuts a:hover svg,
+  .row:hover svg {
+    transform: translateY(-2px);
+  }
+  @keyframes fill-bar {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: scaleY(0.1);
+    }
+  }
+  @keyframes count-in {
+    from {
+      opacity: 0.4;
+      translate: 0 4px;
+    }
+  }
+  @keyframes draw-ring {
+    from {
+      stroke-dashoffset: 100;
+    }
+  }
+}
+
+.spark input[type="range"] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  opacity: 0;
+}
+.spark:focus-within {
+  outline: 2px solid var(--azure);
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .track span,
+    .spark span,
+    .arc,
+    .number {
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+      animation-duration: auto;
+      animation-fill-mode: both;
+    }
+  }
+}
