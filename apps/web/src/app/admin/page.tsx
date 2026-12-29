@@ -3,34 +3,13 @@
 import { ActivityPanel } from "@/features/admin/components/activity";
 import { AdminOverviewContext } from "@/features/admin/components/admin-shell";
 import React, { useContext, useState } from "react";
-import Link from "next/link";
+import { OverviewInsights, ResourceUsage } from "@/features/admin/components/overview-insights";
 import { RefreshCw, Layers } from "lucide-react";
 import { syncReleases, triggerRebuild } from "@/features/admin/api";
-import { fetchDonationSummary } from "@/features/donations/api";
-import { fetchFeedbackList } from "@/features/feedback/api";
 import { release } from "@/lib/constants";
 import { toast } from "sonner";
 
 export default function AdminOverviewPage() {
-  const [community, setCommunity] = useState<number[] | null>(null);
-  React.useEffect(() => {
-    let active = true;
-    Promise.all([
-      fetchDonationSummary().then((d) => d.monthlyTotalCents / 100),
-      ...["planned", "in_progress", "shipped"].map((status) =>
-        fetchFeedbackList({ status, pageSize: 1 }).then((r) => r.total),
-      ),
-    ])
-      .then((values) => {
-        if (active) setCommunity(values);
-      })
-      .catch(() => {
-        if (active) setCommunity([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
   const overview = useContext(AdminOverviewContext);
   const data = overview?.data;
   const [health, setHealth] = useState<{
@@ -136,77 +115,7 @@ export default function AdminOverviewPage() {
         </a>
       )}
       {data && <ActivityPanel data={data} />}
-      {!data ? (
-        <p role="status">Loading overview…</p>
-      ) : (
-        <div className="border-hairline grid gap-7 border-t pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-          <section>
-            <h2 className="mb-4 text-xl font-semibold">Needs review</h2>
-            <div className="bg-surface divide-hairline divide-y overflow-hidden rounded-xl">
-              {(
-                [
-                  ["Donation slips", data.pendingSlips, "donations"],
-                  ["Open and triaged tickets", data.openTickets, "feedback"],
-                ] as const
-              ).map(([title, count, path]) => (
-                <Link
-                  key={path}
-                  href={"/admin/" + path}
-                  className="hover:bg-surface-elevated flex items-center justify-between gap-4 p-5"
-                >
-                  <span className="text-azure-text font-medium">{title}</span>
-                  <strong className="text-2xl tabular-nums">{count}</strong>
-                </Link>
-              ))}
-            </div>
-          </section>
-          <section>
-            <h2 className="mb-4 text-xl font-semibold">Community</h2>
-            {community === null ? (
-              <p>Loading totals…</p>
-            ) : community.length === 0 ? (
-              <p>Community totals unavailable.</p>
-            ) : (
-              <dl className="grid grid-cols-2 gap-5 lg:grid-cols-2">
-                {["Approved this month (Rs.)", "Public tickets planned", "In progress", "Shipped"].map(
-                  (label, i) => (
-                    <div key={label}>
-                      <dt className="text-muted text-sm">{label}</dt>
-                      <dd className="mt-1 text-xl tabular-nums">{community[i]?.toLocaleString("en-LK")}</dd>
-                    </div>
-                  ),
-                )}
-              </dl>
-            )}
-          </section>
-          <section className="lg:col-span-2">
-            {" "}
-            <details className="border-hairline border-y py-4">
-              <summary className="cursor-pointer">Download requests today</summary>
-              <p className="my-3 text-sm">
-                Personal{" "}
-                {data.requests?.filter((r) => r.kind === "personal").reduce((n, r) => n + r.total, 0) ?? 0} /
-                Business{" "}
-                {data.requests?.filter((r) => r.kind === "business").reduce((n, r) => n + r.total, 0) ?? 0} /
-                Marketing opt-ins {data.requests?.reduce((n, r) => n + r.opted, 0) ?? 0}
-              </p>
-              {data.requests?.map((r) => (
-                <p key={r.district + r.kind} className="capitalize">
-                  {r.district} — {r.kind} ({r.total})
-                </p>
-              ))}
-            </details>
-            <div className="text-azure-text mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm">
-              <Link href="/admin/users">User directory</Link>
-              <Link href="/admin/downloads">Download records</Link>
-              <Link href="/admin/merchants">Manage shops</Link>
-              <Link href="/admin/releases">Review releases</Link>
-              <Link href="/admin/docs">Edit help articles</Link>
-              <Link href="/en/feedback">Public roadmap</Link>
-            </div>
-          </section>
-        </div>
-      )}
+      {data ? <OverviewInsights data={data} /> : <p role="status">Loading overview…</p>}
       {health?.resources && <ResourceUsage {...health.resources} />}
       <section id="release-health" className="border-hairline border-y py-5" aria-live="polite">
         <h2 className="text-xl font-semibold">Release health</h2>
@@ -244,69 +153,5 @@ export default function AdminOverviewPage() {
         )}
       </section>
     </div>
-  );
-}
-
-function ResourceUsage({
-  bytes,
-  attempts,
-  rowsRead,
-  measuredAt,
-}: {
-  bytes: number;
-  attempts: number;
-  rowsRead: number;
-  measuredAt: number;
-}) {
-  const limit = 500_000_000;
-  return (
-    <section className="space-y-4 py-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-semibold">Cloudflare resources</h2>
-        <a
-          className="text-sm underline"
-          href="https://dash.cloudflare.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          View account usage in Cloudflare
-        </a>
-      </div>
-      <dl className="grid gap-5 sm:grid-cols-[2fr_1fr_1fr]">
-        <div>
-          <dt>D1 storage</dt>
-          <dd className="tabular-nums">
-            {(bytes / 1e6).toFixed(2)} MB of 500 MB
-            <progress
-              className={
-                bytes >= limit * 0.8
-                  ? "mt-2 block h-2 w-full accent-amber-500"
-                  : "accent-azure mt-2 block h-2 w-full"
-              }
-              value={bytes}
-              max={limit}
-              aria-label="D1 storage"
-            />
-            {bytes >= limit * 0.8 && (
-              <p className="mt-2 text-sm font-medium" role="alert">
-                Storage is at least 80% full. Review database growth before the next release.
-              </p>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Form attempts this UTC hour</dt>
-          <dd className="text-xl tabular-nums">{attempts}</dd>
-        </div>
-        <div>
-          <dt>Rows read by this check</dt>
-          <dd className="text-xl tabular-nums">{rowsRead}</dd>
-        </div>
-      </dl>
-      <p className="text-muted text-sm">
-        Checked at {new Date(measuredAt).toLocaleTimeString()}. This database only. See Cloudflare for daily
-        quotas, Worker CPU, KV and R2.
-      </p>
-    </section>
   );
 }
