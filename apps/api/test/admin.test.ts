@@ -324,3 +324,25 @@ it("serves all CMS languages and restricts account download records to admins", 
   expect(result.status).toBe(200);
   expect(result.headers.get("cache-control")).toContain("no-store");
 });
+
+it("restricts reports, respects filters and returns a complete month of activity", async () => {
+  const cookie = await getAdminCookie();
+  for (const path of ["activity", "downloads?export=csv", "users?export=xlsx"]) {
+    expect((await call("/admin/" + path)).status).toBe(404);
+  }
+  const activity = await call("/admin/activity", { cookie });
+  expect(activity.status).toBe(200);
+  const chart = (await activity.json()) as { data: { series: { time: number }[] } };
+  expect(chart.data.series).toHaveLength(30);
+  expect((chart.data.series[0]?.time ?? 0) % 86400000).toBe(66600000);
+  const users = await call("/admin/users?export=xlsx&role=admin&search=superadmin", { cookie });
+  expect(users.headers.get("cache-control")).toContain("no-store");
+  const result = (await users.json()) as { data: { items: { role: string }[] } };
+  expect(result.data.items[0]?.role).toBe("admin");
+  expect(result.data.items[0]).not.toHaveProperty("banReason");
+  const downloads = await call("/admin/downloads?export=csv&kind=personal&q=demo&days=7", { cookie });
+  expect(downloads.status).toBe(200);
+  expect(await downloads.json()).toMatchObject({
+    data: { items: expect.any(Array), until: expect.any(Number) },
+  });
+});

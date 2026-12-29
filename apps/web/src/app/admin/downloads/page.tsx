@@ -1,4 +1,5 @@
 "use client";
+import { ExportRecords } from "@/features/admin/components/export-records";
 import { useEffect, useState } from "react";
 type Entry = {
   id: string;
@@ -60,7 +61,14 @@ export default function Downloads() {
   }
   return (
     <div data-ph-no-capture="true" className="space-y-6">
-      <h1 className="text-2xl font-bold">Downloads</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Downloads</h1>
+        <ExportRecords
+          type="downloads"
+          filters={{ q: term, days, kind }}
+          count={result?.summary.requests ?? 0}
+        />
+      </div>
       <p className="text-muted max-w-3xl text-sm">
         Filter requests by submission date. Redirects include retries for these requests. They don’t confirm a
         completed install. Older requests without an account remain unlinked.

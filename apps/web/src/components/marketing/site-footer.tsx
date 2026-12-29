@@ -1,3 +1,4 @@
+import { WHATSAPP_COMMUNITY_URL } from "@/components/brand/whatsapp";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/routing";
 import { Logo } from "@/components/brand/logo";
@@ -34,7 +35,7 @@ export function SiteFooter() {
               {tn("releases")}
             </Link>
             <a
-              href="https://chat.whatsapp.com/BS73D23VD74BbseKuoC1BM"
+              href={WHATSAPP_COMMUNITY_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-azure-text transition-colors duration-[--dur-hover]"

@@ -9,7 +9,6 @@ import {
   ChevronDown,
   ChevronUp,
   AlertTriangle,
-  MessageCircle,
   Share2,
   Download,
   ShieldCheck,
@@ -18,7 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import type { GateDownloadResult } from "./gate-context";
 
-const WHATSAPP_COMMUNITY_URL = "https://chat.whatsapp.com/BS73D23VD74BbseKuoC1BM";
+import { WhatsAppInvite } from "@/components/brand/whatsapp";
 
 interface WhatNextViewProps {
   data: GateDownloadResult | null;
@@ -121,6 +120,7 @@ export function WhatNextView({ data, onClose }: WhatNextViewProps) {
           <span>{shared ? t("done.copied") : t("done.mobileShare")}</span>
         </Button>
       </div>
+      <WhatsAppInvite label={t("done.whatsapp")} />
       {/* SHA-256 Hash Box with Copy Icon */}
       {sha256 && (
         <div className="border-hairline bg-surface-elevated rounded-md border p-3">
@@ -219,20 +219,6 @@ export function WhatNextView({ data, onClose }: WhatNextViewProps) {
           </div>
         </div>
       </div>
-
-      {/* WhatsApp Community Link */}
-      <a
-        href={WHATSAPP_COMMUNITY_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="border-hairline bg-surface-elevated hover:border-azure/40 flex items-center justify-between rounded-md border p-3 text-xs transition-colors"
-      >
-        <span className="text-text flex items-center gap-2 font-medium">
-          <MessageCircle className="text-azure-text size-4" />
-          {t("done.whatsapp")}
-        </span>
-        <span className="text-azure-text font-mono text-[11px]">→</span>
-      </a>
 
       {/* Save Listing / Claim Account Secondary Card */}
       {data?.claimToken && (

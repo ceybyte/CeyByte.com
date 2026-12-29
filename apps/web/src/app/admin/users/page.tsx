@@ -1,4 +1,5 @@
 "use client";
+import { ExportRecords } from "@/features/admin/components/export-records";
 
 import React, { useEffect, useState } from "react";
 import {
@@ -129,9 +130,11 @@ export default function AdminUsersPage() {
             Maintainer roles, merchant accounts, and user access moderation
           </p>
         </div>
-        <div className="text-text-muted font-mono text-xs">
-          <span>Total users: {loading || failed ? "—" : total}</span>
-        </div>
+        <ExportRecords
+          type="users"
+          filters={{ search, role, banned }}
+          count={loading || failed ? 0 : total}
+        />
       </div>
 
       {/* Filter Bar */}
