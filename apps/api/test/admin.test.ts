@@ -319,6 +319,7 @@ it("serves all CMS languages and restricts account download records to admins", 
     }
   }
   expect((await call("/admin/downloads")).status).toBe(404);
+  expect((await call("/admin/downloads?kind=personal&q=demo&days=7", { cookie })).status).toBe(200);
   const result = await call("/admin/downloads", { cookie });
   expect(result.status).toBe(200);
   expect(result.headers.get("cache-control")).toContain("no-store");

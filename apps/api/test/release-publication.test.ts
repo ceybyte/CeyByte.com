@@ -34,7 +34,12 @@ it("retries a failed website dispatch before marking the manifest seen", async (
     );
   });
   expect((await syncReleases(config)).reason).toBe("rebuild_pending");
-  expect(await env.CACHE_KV.get("release:health", "json")).toMatchObject({
+  expect(
+    JSON.parse(
+      (await env.DB.prepare("SELECT payload FROM release_monitor WHERE id=1").first<string>("payload")) ??
+        "null",
+    ),
+  ).toMatchObject({
     trigger: "cron",
     reason: "rebuild_pending",
   });

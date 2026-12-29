@@ -120,6 +120,11 @@ export async function scheduled(event: ScheduledController, env: Env, ctx: Execu
   const db = makeDb(env.DB);
   if (event.cron === "0 0 * * *") {
     ctx.waitUntil(cleanupDonations(env, db));
+    ctx.waitUntil(
+      env.DB.prepare("DELETE FROM form_windows WHERE hour < ?")
+        .bind(Math.floor(Date.now() / 3600000))
+        .run(),
+    );
     return;
   }
   ctx.waitUntil(
