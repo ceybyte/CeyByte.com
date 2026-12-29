@@ -63,6 +63,38 @@ export const adminRoutes = new Hono<AppEnv>()
     });
   })
 
+  .get("/admin/community", async (c) => {
+    // Match the public summary's UTC submission month, including only approved gifts.
+    const now = new Date();
+    const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    const [gifts, tickets] = await c.env.DB.batch<{
+      day?: number;
+      cents?: number;
+      status?: string;
+      n: number;
+    }>([
+      c.env.DB.prepare(
+        `SELECT CAST((created_at-?1)/86400000 AS INTEGER) AS day, SUM(amount_cents) AS cents, count(*) AS n
+      FROM donations WHERE status='approved' AND created_at BETWEEN ?1 AND ?2 GROUP BY day`,
+      ).bind(start, now.getTime()),
+      c.env.DB.prepare(
+        "SELECT status,count(*) AS n FROM feedback_tickets WHERE is_public=1 AND status IN ('planned','in_progress','shipped') GROUP BY status",
+      ),
+    ]);
+    const daily = Array<number>(now.getUTCDate()).fill(0);
+    let count = 0;
+    for (const row of gifts?.results ?? []) {
+      if (row.day !== undefined) daily[row.day] = row.cents ?? 0;
+      count += row.n;
+    }
+    const counts = { planned: 0, in_progress: 0, shipped: 0 };
+    for (const { status, n } of tickets?.results ?? []) {
+      if (status === "planned" || status === "in_progress" || status === "shipped") counts[status] = n;
+    }
+    c.header("Cache-Control", "private, no-store");
+    return c.json({ ok: true, data: { daily, count, start, counts } });
+  })
+
   .get("/admin/activity", async (c) => {
     c.header("Cache-Control", "private, no-store");
     const day = 86400000;

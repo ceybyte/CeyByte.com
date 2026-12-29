@@ -346,3 +346,22 @@ it("restricts reports, respects filters and returns a complete month of activity
     data: { items: expect.any(Array), until: expect.any(Number) },
   });
 });
+
+it("limits community figures to admins and counts only approved donations this month", async () => {
+  expect((await call("/admin/community")).status).toBe(404);
+  const cookie = await getAdminCookie();
+  const now = Date.now();
+  await env.DB.prepare(
+    `INSERT INTO donations (id, reference_code, method, amount_cents, status, submit_secret_hash, created_at, updated_at) VALUES
+ ('report-ok','CB-DN-REPORT1','bank_transfer',12345,'approved','a',?1,?1),
+ ('report-wait','CB-DN-REPORT2','bank_transfer',100000,'pending_review','b',?1,?1),
+ ('report-old','CB-DN-REPORT3','bank_transfer',100000,'approved','c',0,0)`,
+  )
+    .bind(now)
+    .run();
+  const res = await call("/admin/community", { cookie });
+  expect(res.headers.get("cache-control")).toContain("no-store");
+  const { data } = (await res.json()) as { data: { daily: number[]; count: number } };
+  expect(data.daily.reduce((a, b) => a + b, 0)).toBe(12345);
+  expect(data.count).toBe(1);
+});
