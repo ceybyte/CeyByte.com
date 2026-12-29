@@ -131,7 +131,8 @@ export function EmailOtpForm({ locale, redirectTo, labels }: EmailOtpFormProps) 
       } else {
         toast.success("Signed in successfully");
         const destination = redirectTo || `/${locale}/dashboard`;
-        router.push(destination);
+        if (destination.startsWith(`/${locale}/download/`)) window.location.assign(destination);
+        else router.push(destination);
       }
     } catch {
       setErrorMsg(labels.invalidCode);

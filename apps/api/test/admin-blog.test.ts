@@ -77,7 +77,13 @@ describe("Admin Blog Management API (/api/admin/blog)", () => {
     const cookie = await getAdminCookie();
 
     expect((await call("/admin/release-health")).status).toBe(404);
-    expect((await call("/admin/release-health", { cookie })).status).toBe(200);
+    const health = await call("/admin/release-health", { cookie });
+    expect(health.status).toBe(200);
+    expect(await health.json()).toMatchObject({
+      data: {
+        resources: { bytes: expect.any(Number), attempts: expect.any(Number), rowsRead: expect.any(Number) },
+      },
+    });
     const scheduled = {
       title: "Upcoming",
       slug: "upcoming",

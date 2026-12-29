@@ -14,6 +14,7 @@ const mockCopy = {
   signinTitle: "Sign in",
   signupTitle: "Create your account",
   claimContext: "Create an account to look after your shop's listing on the CB POS map.",
+  googleError: "Try email instead",
   google: "Continue with Google",
   or: "or",
   emailLabel: "Email",

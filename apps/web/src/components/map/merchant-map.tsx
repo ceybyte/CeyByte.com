@@ -485,13 +485,13 @@ export function MerchantMap({
   const handleZoomIn = () => {
     const map = mapRef.current;
     if (!map) return;
-    map.zoomIn({ duration: 200 });
+    map.zoomIn({ duration: prefersReducedMotion() ? 0 : 200 });
   };
 
   const handleZoomOut = () => {
     const map = mapRef.current;
     if (!map) return;
-    map.zoomOut({ duration: 200 });
+    map.zoomOut({ duration: prefersReducedMotion() ? 0 : 200 });
   };
 
   const handleResetBounds = () => {

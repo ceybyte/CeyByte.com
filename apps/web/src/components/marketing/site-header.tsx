@@ -53,6 +53,7 @@ export function SiteHeader() {
             return (
               <Link
                 key={href}
+                aria-current={isActive ? "page" : undefined}
                 href={href}
                 className={`relative px-1.5 py-2 text-[13px] whitespace-nowrap transition-all duration-[--dur-hover] 2xl:px-2 2xl:text-sm ${
                   isActive

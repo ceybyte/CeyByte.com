@@ -1,5 +1,6 @@
 "use client";
 
+import { DownloadHistory } from "@/components/gate/download-access";
 import { useDashboard } from "./DashboardShell";
 import { OverviewTab } from "./OverviewTab";
 import { EmptyDashboard } from "./EmptyDashboard";
@@ -11,16 +12,24 @@ export function OverviewView({ locale, copy }: { locale: string; copy: Copy }) {
   const { listing, latestRelease, onListingUpdated, refreshListing, emptyCopy } = useDashboard();
 
   if (!listing) {
-    return <EmptyDashboard locale={locale} onClaimSuccess={refreshListing} copy={emptyCopy} />;
+    return (
+      <>
+        <DownloadHistory />
+        <EmptyDashboard locale={locale} onClaimSuccess={refreshListing} copy={emptyCopy} />
+      </>
+    );
   }
 
   return (
-    <OverviewTab
-      locale={locale}
-      listing={listing}
-      latestRelease={latestRelease}
-      onListingUpdated={onListingUpdated}
-      copy={copy}
-    />
+    <>
+      <DownloadHistory />
+      <OverviewTab
+        locale={locale}
+        listing={listing}
+        latestRelease={latestRelease}
+        onListingUpdated={onListingUpdated}
+        copy={copy}
+      />
+    </>
   );
 }

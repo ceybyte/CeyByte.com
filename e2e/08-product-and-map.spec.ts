@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 
 test("the product gallery and download dialog work together", async ({ page }) => {
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({
+      json: {
+        session: { id: "s", userId: "u", expiresAt: "2030-01-01" },
+        user: { id: "u", name: "Demo", emailVerified: true, email: "demo@example.com" },
+      },
+    }),
+  );
   await page.goto("/en/");
   await page.getByRole("button", { name: "Daily prices" }).click();
   const image = page.locator('figure > a img[src$="28_price_board.png"]');
@@ -98,6 +106,14 @@ test("a merchant can move the shop pin and enter exact coordinates", async ({ pa
 
 test("mobile download actions do not cover fields at short and normal heights", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 760 });
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({
+      json: {
+        session: { id: "s", userId: "u", expiresAt: "2030-01-01" },
+        user: { id: "u", name: "Demo", emailVerified: true, email: "demo@example.com" },
+      },
+    }),
+  );
   await page.goto("/en/");
   await page.locator("#hero-cta").click();
   const field = page.locator("#gate-phone");
@@ -130,6 +146,14 @@ test("mobile download actions do not cover fields at short and normal heights", 
 });
 
 test("personal use requires phone and district without collecting shop or map details", async ({ page }) => {
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({
+      json: {
+        session: { id: "s", userId: "u", expiresAt: "2030-01-01" },
+        user: { id: "u", name: "Demo", emailVerified: true, email: "demo@example.com" },
+      },
+    }),
+  );
   await page.goto("/en/");
   await page.locator("#hero-cta").click();
   await page.locator('input[name="personal"]').check();
@@ -147,4 +171,45 @@ test("personal use requires phone and district without collecting shop or map de
   await page.locator('input[name="personal"]').check();
   await expect(page.locator("#nojs-shopName")).toHaveCount(0);
   await expect(page.locator("#nojs-phone")).toHaveAttribute("required", "");
+});
+
+test("guests see sign-in before personal details and returning users can retry directly", async ({
+  page,
+}) => {
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({ body: "null", contentType: "application/json" }),
+  );
+  await page.goto("/en/download/");
+  await expect(page.locator("#email-input")).toBeVisible();
+  await expect(page.locator('input[name="phone"]')).toHaveCount(0);
+  await page.route("**/api/auth/get-session*", (r) =>
+    r.fulfill({
+      json: {
+        session: { id: "s", userId: "u", expiresAt: "2030-01-01" },
+        user: { id: "u", email: "demo@example.com", name: "Demo", emailVerified: true },
+      },
+    }),
+  );
+  await page.route("**/api/me/downloads*", (r) =>
+    r.fulfill({ json: { ok: true, data: { latest: { kind: "personal" }, events: [] } } }),
+  );
+  await page.reload();
+  await expect(page.locator('main a[href="/api/download/latest"]')).toBeVisible();
+  await expect(page.locator('input[name="phone"]')).toHaveCount(0);
+});
+
+test("tour preview expands, restores focus and respects reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/en/");
+  const trigger = page.locator('figure > a[aria-haspopup="dialog"]');
+  await page.getByRole("button", { name: "Daily prices" }).click();
+  await expect(trigger.locator("img")).toHaveCSS("animation-name", "none");
+  await trigger.focus();
+  await trigger.press("Enter");
+  const dialog = page.locator("figure dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("img")).toHaveAttribute("src", /28_price_board/);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
 });

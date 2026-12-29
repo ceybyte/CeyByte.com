@@ -24,7 +24,11 @@ export async function syncReleases(
   } finally {
     await alertReleaseFailure(env, result);
     try {
-      await env.CACHE_KV.put("release:health", JSON.stringify({ ...result, trigger, checkedAt: Date.now() }));
+      await env.DB.prepare(
+        "INSERT INTO release_monitor(id,payload) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
+      )
+        .bind(JSON.stringify({ ...result, trigger, checkedAt: Date.now() }))
+        .run();
     } catch (error) {
       log.warn("release_health_write_failed", { error });
     }

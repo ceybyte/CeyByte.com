@@ -11,6 +11,7 @@ import {
   BookOpen,
   Newspaper,
   Tag,
+  Download,
   Users,
   ShieldCheck,
 } from "lucide-react";
@@ -28,6 +29,7 @@ interface AdminNavProps {
     donations?: number;
     feedback?: number;
     docs?: number;
+    blog?: number;
   };
 }
 
@@ -40,8 +42,9 @@ export function AdminNav({ counts }: AdminNavProps) {
     { label: "Donations", href: "/admin/donations", icon: HeartHandshake, badge: counts?.donations ?? "—" },
     { label: "Feedback", href: "/admin/feedback", icon: MessageSquare, badge: counts?.feedback ?? "—" },
     { label: "Docs", href: "/admin/docs", icon: BookOpen, badge: counts?.docs },
-    { label: "Blog", href: "/admin/blog", icon: Newspaper },
+    { label: "Blog", href: "/admin/blog", icon: Newspaper, badge: counts?.blog },
     { label: "Releases", href: "/admin/releases", icon: Tag },
+    { label: "Downloads", href: "/admin/downloads", icon: Download },
     { label: "Users", href: "/admin/users", icon: Users },
     { label: "Audit", href: "/admin/audit", icon: ShieldCheck },
   ];
@@ -60,6 +63,7 @@ export function AdminNav({ counts }: AdminNavProps) {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={`flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
                   ? "bg-surface-elevated text-text-primary font-semibold"

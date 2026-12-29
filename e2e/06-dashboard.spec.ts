@@ -29,65 +29,8 @@ test.describe.serial("Merchant Dashboard & Ownership Lifecycle (F-09 / AC-09.1 &
   const shopName = `E2E Hardware ${timestamp}`;
   const ownerEmail = `e2e_owner_${timestamp}@example.com`;
   const ownerPhone = `077${Math.floor(1000000 + Math.random() * 9000000)}`;
-  let claimCookieHeader = "";
-
-  test("Step 1: Download gate sets HMAC-signed cb_claim cookie", async ({ request }) => {
-    const res = await request.post("/api/downloads", {
-      headers: {
-        "cf-connecting-ip": `203.0.113.${(timestamp % 250) + 1}`,
-      },
-      data: {
-        fullName: "Bandara Silva",
-        shopName,
-        category: "hardware",
-        phone: ownerPhone,
-        district: "kandy",
-        city: "Peradeniya",
-        lat: 7.26,
-        lng: 80.59,
-        locationSource: "pin",
-        isPublicOnMap: true,
-        termsAccepted: true,
-        termsVersion: "2026-10-01",
-        preferredLocale: "en",
-        turnstileToken: "1x00000000000000000000AA",
-      },
-    });
-
-    if (!res.ok()) {
-      console.error("Downloads failed:", res.status(), await res.text());
-    }
-    expect(res.ok()).toBe(true);
-    const setCookieHeaders = res.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie");
-    const claimCookie = setCookieHeaders.find((h) => h.value.includes("cb_claim="));
-    expect(claimCookie).toBeDefined();
-
-    const match = /cb_claim=([^;]+)/.exec(claimCookie?.value ?? "");
-    expect(match).toBeTruthy();
-    claimCookieHeader = match ? match[1] : "";
-  });
-
-  test("Step 2 & 3: Sign-in automatically claims merchant listing via cb_claim cookie (AC-09.1)", async () => {
-    expect(claimCookieHeader).toBeTruthy();
-
-    // Set cb_claim cookie on browser context for the preview origin
-    await context.addCookies([
-      {
-        name: "cb_claim",
-        value: claimCookieHeader,
-        url: "http://localhost:8787",
-      },
-    ]);
-
-    // Navigate to login with claim context
-    await page.goto("/en/login?claim=1");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-
-    // Verify claim context banner appears
-    await expect(
-      page.getByText(/Create an account to look after your shop's listing on the CB POS map/i),
-    ).toBeVisible();
-
+  test("Sign in, register a business and view the linked listing", async () => {
+    await page.goto("/en/login/");
     // Fill email
     const emailInput = page.getByLabel(/Email/i);
     await emailInput.fill(ownerEmail);
@@ -114,6 +57,33 @@ test.describe.serial("Merchant Dashboard & Ownership Lifecycle (F-09 / AC-09.1 &
     // Verify redirect to dashboard
     await page.waitForURL(/\/en\/dashboard/, { timeout: 15_000 });
 
+    const res = await page.request.post("/api/downloads", {
+      headers: {
+        "cf-connecting-ip": `203.0.113.${(timestamp % 250) + 1}`,
+      },
+      data: {
+        fullName: "Bandara Silva",
+        shopName,
+        category: "hardware",
+        phone: ownerPhone,
+        district: "kandy",
+        city: "Peradeniya",
+        lat: 7.26,
+        lng: 80.59,
+        locationSource: "pin",
+        isPublicOnMap: true,
+        termsAccepted: true,
+        termsVersion: "2026-10-01",
+        preferredLocale: "en",
+        turnstileToken: "1x00000000000000000000AA",
+      },
+    });
+
+    if (!res.ok()) {
+      console.error("Downloads failed:", res.status(), await res.text());
+    }
+    expect(res.ok()).toBe(true);
+    await page.reload();
     // Shop name and live status pill must be visible
     await expect(page.getByRole("heading", { name: shopName })).toBeVisible({ timeout: 10_000 });
     await expect(visibilityStatus()).toHaveText("Shown on the map");

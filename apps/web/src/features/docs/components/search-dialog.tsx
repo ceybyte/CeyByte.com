@@ -200,7 +200,7 @@ export function DocsSearchDialog({ open, onOpenChange, locale }: SearchDialogPro
 
   return (
     <div
-      role="dialog"
+      role="dialog" data-doc-search
       aria-modal="true"
       aria-label={t("trigger")}
       className="fixed inset-0 z-50 flex items-start justify-center p-4 sm:pt-20"

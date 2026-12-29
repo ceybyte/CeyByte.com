@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useCallback } from "react";
-import { useTranslations } from "next-intl";
+import { release as stable } from "@/lib/constants";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Check,
   Copy,
@@ -24,13 +25,19 @@ interface WhatNextViewProps {
   onClose?: () => void;
 }
 
-export function WhatNextView({ data }: WhatNextViewProps) {
+export function WhatNextView({ data, onClose }: WhatNextViewProps) {
   const t = useTranslations("gate");
   const [copiedHash, setCopiedHash] = useState(false);
   const [showVerify, setShowVerify] = useState(false);
   const [shared, setShared] = useState(false);
 
-  const release = data?.release;
+  const locale = useLocale();
+  const sharePath = "/" + locale + "/download/";
+  const release = data?.release ?? {
+    exe_name: "CBPOSSetup-" + stable.version + ".exe",
+    exe_size: stable.exe_size,
+    exe_sha256: stable.sha256,
+  };
   const fileName = release?.exe_name ?? "CBPOSSetup-latest.exe";
   const sizeMb = release?.exe_size ? Math.round(release.exe_size / (1024 * 1024)) : null;
   const sha256 = release?.exe_sha256 ?? "";
@@ -52,7 +59,7 @@ export function WhatNextView({ data }: WhatNextViewProps) {
         await navigator.share({
           title: "CB POS Download",
           text: "Free point-of-sale software for Sri Lankan shops",
-          url: window.location.origin + downloadUrl,
+          url: window.location.origin + sharePath,
         });
         setShared(true);
         setTimeout(() => setShared(false), 2000);
@@ -61,30 +68,59 @@ export function WhatNextView({ data }: WhatNextViewProps) {
       }
     } else if (typeof navigator !== "undefined") {
       try {
-        await navigator.clipboard.writeText(window.location.origin + downloadUrl);
+        await navigator.clipboard.writeText(window.location.origin + sharePath);
         setShared(true);
         setTimeout(() => setShared(false), 2000);
       } catch {
         // ignore clipboard error
       }
     }
-  }, [downloadUrl]);
+  }, [sharePath]);
 
   return (
-    <div className="flex flex-col gap-5 py-1">
-      {/* Header with Azure Check and Filename */}
+    <div className="flex min-w-0 flex-col gap-5 py-1">
+      {onClose && (
+        <button type="button" className="size-11 self-end text-xl" aria-label="Close" onClick={onClose}>
+          ×
+        </button>
+      )}
       <div className="flex items-start gap-3">
         <div className="bg-azure/10 border-azure/30 flex size-10 shrink-0 items-center justify-center rounded-full border">
-          <Check className="text-azure-text size-5 stroke-[2.5]" />
+          <Check className="confirm-mark text-azure-text size-5 stroke-[2.5]" />
         </div>
         <div>
-          <h3 className="text-text text-lg font-bold sm:text-xl">{t("done.title")}</h3>
+          <h3 role="status" className="text-text text-lg font-bold sm:text-xl">
+            {t("ready")}
+          </h3>
           <p className="text-text-muted font-mono text-xs">
             {sizeMb ? t("done.file", { fileName, sizeMb }) : fileName}
           </p>
         </div>
       </div>
 
+      {data && <p className="text-muted text-sm">{t("waiting")}</p>}
+      <Button asChild size="lg" className="w-full whitespace-normal">
+        <a href={downloadUrl}>
+          <Download className="size-5" />
+          {t("installer")}
+        </a>
+      </Button>
+      <p className="text-muted text-sm sm:hidden">{t("sendPC")}</p>
+      <div className="flex flex-wrap items-center justify-between">
+        <a className="text-azure-text underline" href={`/${locale}/dashboard/`}>
+          {t("history")}
+        </a>{" "}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={handleShare}
+          className="text-text-muted hover:text-text text-xs"
+        >
+          <Share2 className="size-3.5" />
+          <span>{shared ? t("done.copied") : t("done.mobileShare")}</span>
+        </Button>
+      </div>
       {/* SHA-256 Hash Box with Copy Icon */}
       {sha256 && (
         <div className="border-hairline bg-surface-elevated rounded-md border p-3">
@@ -210,28 +246,6 @@ export function WhatNextView({ data }: WhatNextViewProps) {
           </Button>
         </div>
       )}
-
-      {/* Bottom Footer Actions: Retry & Mobile Share */}
-      <div className="border-hairline-grid flex flex-col items-center justify-between gap-3 border-t pt-3 sm:flex-row">
-        <a
-          href={downloadUrl}
-          className="text-text-muted hover:text-text flex items-center gap-1.5 text-xs transition-colors"
-        >
-          <Download className="size-3.5" />
-          <span>{t("done.retry")}</span>
-        </a>
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleShare}
-          className="text-text-muted hover:text-text text-xs"
-        >
-          <Share2 className="size-3.5" />
-          <span>{shared ? t("done.copied") : t("done.mobileShare")}</span>
-        </Button>
-      </div>
     </div>
   );
 }

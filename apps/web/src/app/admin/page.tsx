@@ -34,6 +34,7 @@ export default function AdminOverviewPage() {
   const data = overview?.data;
   const [health, setHealth] = useState<{
     version: string | null;
+    resources?: { bytes: number; attempts: number; rowsRead: number; measuredAt: number };
     check: { checkedAt: number; trigger: string; reason?: string; synced: boolean } | null;
   } | null>();
   const [revision, refreshHealth] = useState(0);
@@ -50,10 +51,15 @@ export default function AdminOverviewPage() {
       }
     }
     void poll();
-    const timer = setInterval(poll, 60000);
+    function visiblePoll() {
+      if (!document.hidden) void poll();
+    }
+    document.addEventListener("visibilitychange", visiblePoll);
+    const timer = setInterval(visiblePoll, 300000);
     return () => {
       active = false;
       clearInterval(timer);
+      document.removeEventListener("visibilitychange", visiblePoll);
     };
   }, [revision]);
   const check = health?.check;
@@ -124,6 +130,7 @@ export default function AdminOverviewPage() {
         </div>
       </div>
 
+      {health?.resources && <ResourceUsage {...health.resources} />}
       <section className="border-hairline border-y py-5" aria-live="polite">
         <h2 className="text-xl font-semibold">Release health</h2>
         <p className="mt-2">
@@ -209,7 +216,7 @@ export default function AdminOverviewPage() {
                 [
                   ["Registered shops", data.merchants],
                   ["Districts with public listings", data.districtsCovered + " / 25"],
-                  ["Downloads started today", data.todayDownloads],
+                  ["Installer redirects today", data.todayDownloads],
                 ] as const
               ).map(([label, value]) => (
                 <div key={label}>
@@ -234,6 +241,7 @@ export default function AdminOverviewPage() {
               ))}
             </details>
             <div className="text-azure-text mt-8 flex flex-wrap gap-6">
+              <Link href="/admin/downloads">Download records</Link>
               <Link href="/admin/merchants">Manage shops</Link>
               <Link href="/admin/releases">Review releases</Link>
               <Link href="/admin/docs">Edit help articles</Link>
@@ -243,5 +251,69 @@ export default function AdminOverviewPage() {
         </div>
       )}
     </div>
+  );
+}
+
+function ResourceUsage({
+  bytes,
+  attempts,
+  rowsRead,
+  measuredAt,
+}: {
+  bytes: number;
+  attempts: number;
+  rowsRead: number;
+  measuredAt: number;
+}) {
+  const limit = 500_000_000;
+  return (
+    <section className="space-y-4 py-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-xl font-semibold">Cloudflare resources</h2>
+        <a
+          className="text-sm underline"
+          href="https://dash.cloudflare.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          View account usage in Cloudflare
+        </a>
+      </div>
+      <dl className="grid gap-5 sm:grid-cols-[2fr_1fr_1fr]">
+        <div>
+          <dt>D1 storage</dt>
+          <dd className="tabular-nums">
+            {(bytes / 1e6).toFixed(2)} MB of 500 MB
+            <progress
+              className={
+                bytes >= limit * 0.8
+                  ? "mt-2 block h-2 w-full accent-amber-500"
+                  : "accent-azure mt-2 block h-2 w-full"
+              }
+              value={bytes}
+              max={limit}
+              aria-label="D1 storage"
+            />
+            {bytes >= limit * 0.8 && (
+              <p className="mt-2 text-sm font-medium" role="alert">
+                Storage is at least 80% full. Review database growth before the next release.
+              </p>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt>Form attempts this UTC hour</dt>
+          <dd className="text-xl tabular-nums">{attempts}</dd>
+        </div>
+        <div>
+          <dt>Rows read by this check</dt>
+          <dd className="text-xl tabular-nums">{rowsRead}</dd>
+        </div>
+      </dl>
+      <p className="text-muted text-sm">
+        Checked at {new Date(measuredAt).toLocaleTimeString()}. This database only. See Cloudflare for daily
+        quotas, Worker CPU, KV and R2.
+      </p>
+    </section>
   );
 }

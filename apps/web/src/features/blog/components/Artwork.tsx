@@ -27,7 +27,7 @@ export function coverPath(post: BlogPost) {
 }
 export function Artwork({ post, priority = false }: { post: BlogPost; priority?: boolean }) {
   return (
-    <div className="overflow-hidden rounded-xl">
+    <div className={priority ? "journal-lead overflow-hidden rounded-xl" : "overflow-hidden rounded-xl"}>
       <Image
         alt=""
         src={coverPath(post)}

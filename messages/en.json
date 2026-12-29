@@ -330,6 +330,22 @@
     }
   },
   "gate": {
+    "windows": "Download CB POS for Windows",
+    "account": "Sign in once with Google or an email code. Your account keeps your download history and lets you manage your shop.",
+    "checking": "Checking your account…",
+    "ready": "Your installer is ready",
+    "waiting": "Check Downloads in your browser. A slow connection can take a few minutes. If the file isn’t listed, use the button below.",
+    "installer": "Download installer",
+    "history": "Download history",
+    "change": "Use different details",
+    "fields": "Check the highlighted fields and try again.",
+    "retry": "We couldn’t start the download. Please try again.",
+    "personalKind": "Personal",
+    "businessKind": "Business",
+    "verifyFile": "Verify the file using the checksum before opening it. If you’re unsure about the publisher, stop and contact support.",
+    "verifying": "Waiting for verification…",
+    "sendPC": "Use your Windows computer to install CB POS. You can share this page with it.",
+
     "personal": "Personal use — I don’t own a shop yet",
     "personalTitle": "Your details",
     "personalLead": "We use your district to understand where CB POS is used. Your details stay private. You can add a shop later in your dashboard.",
@@ -408,7 +424,7 @@
       "verify": "How to check this file",
       "smartscreen": {
         "title": "If Windows says \"Windows protected your PC\"",
-        "body": "That warning is normal for new programs that aren't code-signed yet. Click **More info**, then **Run anyway**."
+        "body": "Verify the file using the checksum before opening it. If you’re unsure about the publisher, stop and contact support."
       },
       "steps": {
         "title": "What to do next",
@@ -875,6 +891,7 @@
     "claim": {
       "context": "Create an account to look after your shop's listing on the CB POS map."
     },
+    "googleError": "Google sign-in failed. Try again or use an email code below.",
     "google": "Continue with Google",
     "or": "or",
     "email": {

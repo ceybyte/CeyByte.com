@@ -12,11 +12,13 @@ interface AuthCardProps {
   locale: string;
   hasClaimContext: boolean;
   redirectTo?: string;
+  compact?: boolean;
   copy: {
     signinTitle: string;
     signupTitle: string;
     claimContext: string;
     google: string;
+    googleError: string;
     or: string;
     emailLabel: string;
     sendOtp: string;
@@ -31,17 +33,22 @@ interface AuthCardProps {
   };
 }
 
-export function AuthCard({ locale, hasClaimContext, redirectTo, copy }: AuthCardProps) {
+export function AuthCard({ compact, locale, hasClaimContext, redirectTo, copy }: AuthCardProps) {
   const [mode, setMode] = useState<"signin" | "signup">(hasClaimContext ? "signup" : "signin");
   const [googleLoading, setGoogleLoading] = useState(false);
 
+  const [failed, setFailed] = useState(false);
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     try {
-      await authClient.signIn.social({
+      setFailed(false);
+      const result = await authClient.signIn.social({
         provider: "google",
         callbackURL: redirectTo || `/${locale}/dashboard`,
       });
+      if (result?.error) setFailed(true);
+    } catch {
+      setFailed(true);
     } finally {
       setGoogleLoading(false);
     }
@@ -55,28 +62,30 @@ export function AuthCard({ locale, hasClaimContext, redirectTo, copy }: AuthCard
       <Crosshair className="-bottom-[4.5px] -left-[4.5px]" />
       <Crosshair className="-right-[4.5px] -bottom-[4.5px]" />
 
-      {/* Header with Logo */}
-      <div className="mb-6 flex flex-col items-center text-center">
-        <Link href={`/${locale}`} className="mb-3 inline-block">
-          <LogoSlash className="h-6 w-auto" />
-        </Link>
-        <h1 className="text-foreground text-xl font-bold tracking-tight">
-          {mode === "signin" ? copy.signinTitle : copy.signupTitle}
-        </h1>
+      {!compact && (
+        <>
+          <div className="mb-6 flex flex-col items-center text-center">
+            <Link href={`/${locale}`} className="mb-3 inline-block">
+              <LogoSlash className="h-6 w-auto" />
+            </Link>
+            <h1 className="text-foreground text-xl font-bold tracking-tight">
+              {mode === "signin" ? copy.signinTitle : copy.signupTitle}
+            </h1>
 
-        {hasClaimContext ? (
-          <div className="mt-2.5 rounded border border-cyan-800/60 bg-cyan-950/40 p-2.5 text-left">
-            <p className="font-sans text-xs leading-relaxed text-cyan-200">{copy.claimContext}</p>
+            {hasClaimContext ? (
+              <div className="mt-2.5 rounded border border-cyan-800/60 bg-cyan-950/40 p-2.5 text-left">
+                <p className="font-sans text-xs leading-relaxed text-cyan-200">{copy.claimContext}</p>
+              </div>
+            ) : (
+              <p className="text-muted-foreground mt-1.5 text-xs">
+                {mode === "signin"
+                  ? "Sign in to manage your CB POS listing"
+                  : "Create an account to manage your CB POS listing"}
+              </p>
+            )}
           </div>
-        ) : (
-          <p className="text-muted-foreground mt-1.5 text-xs">
-            {mode === "signin"
-              ? "Sign in to manage your CB POS listing"
-              : "Create an account to manage your CB POS listing"}
-          </p>
-        )}
-      </div>
-
+        </>
+      )}
       {/* Social OAuth: Google */}
       <div className="mb-5">
         <button
@@ -96,7 +105,11 @@ export function AuthCard({ locale, hasClaimContext, redirectTo, copy }: AuthCard
         </button>
       </div>
 
-      {/* Or Divider */}
+      {failed && (
+        <p role="alert" className="mb-3 text-sm">
+          {copy.googleError}
+        </p>
+      )}
       <div className="relative mb-5 flex items-center justify-center">
         <div className="border-border w-full border-t" />
         <span className="bg-card text-muted-foreground relative px-3 font-mono text-xs tracking-widest uppercase">
@@ -121,16 +134,17 @@ export function AuthCard({ locale, hasClaimContext, redirectTo, copy }: AuthCard
         }}
       />
 
-      {/* Footer Switcher */}
-      <div className="border-border/60 mt-6 border-t pt-4 text-center">
-        <button
-          type="button"
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-          className="text-muted-foreground hover:text-foreground cursor-pointer text-xs underline transition"
-        >
-          {mode === "signin" ? copy.switchToSignup : copy.switchToSignin}
-        </button>
-      </div>
+      {!compact && (
+        <div className="border-border/60 mt-6 border-t pt-4 text-center">
+          <button
+            type="button"
+            onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+            className="text-muted-foreground hover:text-foreground cursor-pointer text-xs underline transition"
+          >
+            {mode === "signin" ? copy.switchToSignup : copy.switchToSignin}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

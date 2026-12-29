@@ -4,6 +4,7 @@ import type { District, DonationStatus, MerchantStatus } from "@cbpos/shared";
 import {
   adminAuditLog,
   docsArticles,
+  blogPosts,
   docsCategories,
   donations,
   feedbackTickets,
@@ -35,21 +36,77 @@ export const adminRoutes = new Hono<AppEnv>()
   .route("/", adminBlogRoutes)
 
   .get("/admin/release-health", async (c) => {
-    const [check, latest] = await Promise.all([
-      c.env.CACHE_KV.get("release:health", "json"),
+    const [snapshot, latest] = await Promise.all([
+      c.env.DB.prepare(
+        `SELECT (SELECT payload FROM release_monitor WHERE id=1) AS payload,
+       (SELECT coalesce(sum(attempts),0) FROM form_windows WHERE hour=?) AS attempts`,
+      )
+        .bind(Math.floor(Date.now() / 3600000))
+        .all<{ payload: string | null; attempts: number }>(),
       c.env.CACHE_KV.get<{ version: string }>("release:latest", "json"),
     ]);
     c.header("Cache-Control", "no-store");
-    return c.json({ ok: true, data: { check, version: latest?.version ?? null } });
+    const row = snapshot.results[0];
+    const check = row?.payload ? JSON.parse(row.payload) : null;
+    return c.json({
+      ok: true,
+      data: {
+        check,
+        version: latest?.version ?? null,
+        resources: {
+          bytes: snapshot.meta.size_after,
+          attempts: row?.attempts,
+          rowsRead: snapshot.meta.rows_read,
+          measuredAt: Date.now(),
+        },
+      },
+    });
   })
 
+  .get("/admin/downloads", async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    const page = Math.min(100000, Math.max(0, Math.floor(Number(c.req.query("page")) || 0)));
+    const kind = c.req.query("kind") || "";
+    const term = (c.req.query("q") || "").trim().slice(0, 120);
+    const days = Number(c.req.query("days"));
+    const since = days === 7 || days === 30 ? Date.now() - days * 86400000 : 0;
+    const join = " LEFT JOIN users u ON r.user_id=u.id";
+    const where =
+      " WHERE r.created_at>=?" +
+      (kind ? " AND r.kind=?" : "") +
+      (term
+        ? " AND instr(lower(coalesce(u.email,'')||' '||r.full_name||' '||coalesce(r.shop_name,'')||' '||r.phone||' '||r.district||' '||coalesce(r.version,'')),lower(?))>0"
+        : "");
+    const args = [since, ...(kind ? [kind] : []), ...(term ? [term] : [])];
+    const from = " FROM download_requests r";
+    const [totals, records] = await c.env.DB.batch([
+      c.env.DB.prepare(
+        `SELECT count(*) AS requests,count(distinct r.user_id) AS accounts,
+      coalesce(sum((SELECT count(*) FROM installer_redirects e WHERE e.request_id=r.id)),0) AS redirects,
+      coalesce(sum(r.marketing_consent),0) AS opted` +
+          from +
+          (term ? join : "") +
+          where,
+      ).bind(...args),
+      c.env.DB.prepare(
+        `SELECT r.id,u.email,r.kind,r.full_name,r.phone,r.shop_name,r.category,r.district,r.city,r.marketing_consent,r.version,r.created_at,
+      (SELECT group_concat(DISTINCT e.version) FROM installer_redirects e WHERE e.request_id=r.id) AS versions,
+      (SELECT max(e.created_at) FROM installer_redirects e WHERE e.request_id=r.id) AS last_start` +
+          from +
+          join +
+          where +
+          " ORDER BY r.created_at DESC,r.id LIMIT 25 OFFSET ?",
+      ).bind(...args, page * 25),
+    ]);
+    return c.json({ ok: true, data: { summary: totals?.results[0], items: records?.results } });
+  })
   // 1. Overview KPIs
   .get("/admin/overview", async (c) => {
     const db = c.get("db");
     // Midnight in Sri Lanka (UTC+05:30).
     const offset = 330 * 60_000;
     const midnight = new Date(Math.floor((Date.now() + offset) / 86_400_000) * 86_400_000 - offset);
-    const [shops, slips, tickets, covered, todayLogs] = await db.batch([
+    const [shops, slips, tickets, covered, todayLogs, docs, blog] = await db.batch([
       db.select({ n: count() }).from(merchants).where(isNull(merchants.deletedAt)),
       db.select({ n: count() }).from(donations).where(eq(donations.status, "pending_review")),
       db
@@ -68,6 +125,8 @@ export const adminRoutes = new Hono<AppEnv>()
         .where(
           and(eq(merchantLogs.event, "installer_download_started"), gte(merchantLogs.createdAt, midnight)),
         ),
+      db.select({ n: count() }).from(docsArticles),
+      db.select({ n: count() }).from(blogPosts),
     ]);
 
     const requests = await c.env.DB.prepare(
@@ -85,6 +144,8 @@ export const adminRoutes = new Hono<AppEnv>()
         openTickets: tickets[0]?.n ?? 0,
         districtsCovered: distinctDistricts,
         requests: requests.results,
+        docs: docs[0]?.n ?? 0,
+        blog: blog[0]?.n ?? 0,
         todayDownloads: todayLogs[0]?.n ?? 0,
       },
     } as const);
