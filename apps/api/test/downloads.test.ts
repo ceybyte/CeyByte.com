@@ -2,6 +2,46 @@ import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+let cookie = "";
+let ipCounter = 30;
+
+const authCall = (path: string, init: RequestInit & { cookie?: string; ip?: string } = {}) => {
+  const headers = new Headers(init.headers);
+  headers.set("origin", ORIGIN);
+  headers.set("cf-connecting-ip", init.ip ?? `203.0.113.${ipCounter++}`);
+  if (init.body) headers.set("content-type", "application/json");
+  if (init.cookie) headers.set("cookie", init.cookie);
+  return exports.default.fetch(`${ORIGIN}/api${path}`, { ...init, headers });
+};
+
+async function createMerchantUserSession(emailPrefix: string) {
+  const email = `${emailPrefix}_${Date.now()}@example.com`;
+  await authCall("/auth/email-otp/send-verification-otp", {
+    method: "POST",
+    body: JSON.stringify({ email, type: "sign-in" }),
+  });
+
+  const row = await env.DB.prepare(
+    "SELECT value FROM verifications WHERE identifier LIKE ? ORDER BY created_at DESC",
+  )
+    .bind(`%${email}`)
+    .first<{ value: string }>();
+  const otp = row?.value.split(":")[0];
+
+  const res = await authCall("/auth/sign-in/email-otp", {
+    method: "POST",
+    body: JSON.stringify({ email, otp }),
+  });
+  const cookie = res.headers.getSetCookie().find((c) => c.includes("better-auth.session_token"));
+  if (!cookie) throw new Error("No session cookie returned");
+
+  const user = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
+    .bind(email)
+    .first<{ id: string }>();
+  if (!user) throw new Error("User was not created");
+  return { userId: user.id, cookie: cookie.split(";")[0] ?? "" };
+}
+
 const ORIGIN = "http://localhost:3000";
 
 const call = (
@@ -14,7 +54,7 @@ const call = (
 ) => {
   return exports.default.fetch(`${ORIGIN}${path}`, {
     method: options.method ?? "GET",
-    headers: options.headers,
+    headers: { ...options.headers, cookie },
     body: options.body,
     redirect: "manual",
   });
@@ -32,7 +72,8 @@ type DownloadGateResponse = {
 describe("Download Gate API (POST /api/downloads)", () => {
   const originalFetch = globalThis.fetch;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    if (!cookie) cookie = (await createMerchantUserSession("download")).cookie;
     globalThis.fetch = async (input, init) => {
       const url = typeof input === "string" ? input : (input as Request).url;
       if (url.includes("challenges.cloudflare.com/turnstile/v0/siteverify")) {
@@ -46,7 +87,7 @@ describe("Download Gate API (POST /api/downloads)", () => {
     globalThis.fetch = originalFetch;
   });
 
-  it("processes valid JSON submission, creates listed merchant, sets cookies, and returns download URL", async () => {
+  it("processes valid JSON submission, creates an owned listing, records the signed-in account, and returns download URL", async () => {
     const payload = {
       turnstileToken: "cf-test-token",
       fullName: "Kasun Perera",
@@ -78,14 +119,9 @@ describe("Download Gate API (POST /api/downloads)", () => {
 
     const json = (await res.json()) as DownloadGateResponse;
     expect(json.ok).toBe(true);
-    expect(json.data.downloadUrl).toMatch(/^\/api\/download\/latest\?ref=m_/);
-    expect(json.data.claimToken).toHaveLength(64); // 32 bytes hex
-
-    // Verify Set-Cookie headers
-    const setCookie = res.headers.get("set-cookie") ?? "";
-    expect(setCookie).toContain("cb_gate=m_");
-    expect(setCookie).toContain("cb_gate_done=1");
-
+    expect(json.data.downloadUrl).toMatch(/^\/api\/download\/latest\?request=/);
+    expect(json.data.claimToken).toBe("");
+    expect(res.headers.get("set-cookie")).toBeNull();
     // Verify D1 database record
     const merchant = await env.DB.prepare(
       "SELECT id, public_id, full_name, shop_name, phone, status, is_public_on_map FROM merchants WHERE phone = '+94771234567'",
@@ -105,7 +141,17 @@ describe("Download Gate API (POST /api/downloads)", () => {
     expect(merchant?.phone).toBe("+94771234567");
     expect(merchant?.status).toBe("listed");
     expect(merchant?.is_public_on_map).toBe(1);
-    expect(json.data.downloadUrl).toContain(merchant?.public_id);
+    const redirect = await call(json.data.downloadUrl);
+    expect(redirect.status).toBe(302);
+    const history = await call("/api/me/downloads");
+    expect(((await history.json()) as { data: { events: unknown[] } }).data.events.length).toBe(1);
+    const other = await createMerchantUserSession("other");
+    const forbidden = await authCall(json.data.downloadUrl.slice(4), {
+      cookie: other.cookie,
+      redirect: "manual",
+    });
+    expect(forbidden.headers.get("location")).toBe("/en/download/");
+    expect(await env.DB.prepare("SELECT count(*) FROM installer_redirects").first("count(*)")).toBe(1);
   });
 
   it("does not overwrite a merchant or rotate claims on repeat download", async () => {
@@ -219,7 +265,7 @@ describe("Download Gate API (POST /api/downloads)", () => {
 
     expect(res.status).toBe(303);
     const location = res.headers.get("location");
-    expect(location).toMatch(/^\/ta\/download\?done=1&ref=m_/);
+    expect(location).toBe("/ta/download/?done=1");
   });
   it("requires personal phone and records consent without creating a listing", async () => {
     const submit = (phone: string) =>

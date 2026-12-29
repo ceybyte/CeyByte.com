@@ -84,6 +84,21 @@ function getSession(c: Context<AppEnv>) {
 export const meRoutes = new Hono<AppEnv>()
   .use("/me/*", requireSession)
 
+  .get("/me/downloads", async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    const user = getSession(c).user;
+    const latest = await c.env.DB.prepare(
+      "SELECT kind,created_at FROM download_requests WHERE user_id=? ORDER BY created_at DESC LIMIT 1",
+    )
+      .bind(user.id)
+      .first();
+    const events = await c.env.DB.prepare(
+      "SELECT e.version,e.created_at,r.kind FROM installer_redirects e JOIN download_requests r ON r.id=e.request_id WHERE r.user_id=? ORDER BY e.created_at DESC LIMIT 10",
+    )
+      .bind(user.id)
+      .all();
+    return c.json({ ok: true, data: { latest, events: events.results } });
+  })
   // 1. GET /api/me/listing
   .get("/me/listing", async (c) => {
     const session = getSession(c);
@@ -458,6 +473,7 @@ export const meRoutes = new Hono<AppEnv>()
       });
     }
 
+    await c.env.DB.prepare("DELETE FROM download_requests WHERE user_id=?").bind(session.user.id).run();
     // Revoke all sessions for this user
     await db.delete(sessions).where(eq(sessions.userId, session.user.id));
 

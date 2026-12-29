@@ -27,13 +27,13 @@ describe("Failure Drills & Graceful Degradation (07 §299)", () => {
     expect(json.data.download_url).toBe(FALLBACK_RELEASE.download_url);
   });
 
-  it("redirects /api/download/latest to fallback download URL when D1 is empty", async () => {
+  it("requires an account before using a fallback download", async () => {
     await env.CACHE_KV.delete("release:latest");
     await env.DB.prepare("DELETE FROM releases").run();
 
     const res = await call("/api/download/latest");
     expect(res.status).toBe(302);
-    expect(res.headers.get("Location")).toBe(FALLBACK_RELEASE.download_url);
+    expect(res.headers.get("Location")).toBe("/en/download/");
   });
 
   it("returns valid empty FeatureCollection when geo cache is cleared and no merchants exist", async () => {

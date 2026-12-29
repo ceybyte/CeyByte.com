@@ -305,3 +305,21 @@ describe("Admin API Endpoints (F-08 M1)", () => {
     expect(auditRow?.action).toBe("feedback.update");
   });
 });
+
+it("serves all CMS languages and restricts account download records to admins", async () => {
+  const cookie = await getAdminCookie();
+  for (const [route, count] of [
+    ["docs/articles", 28],
+    ["blog/posts", 16],
+  ] as const) {
+    for (const locale of ["en", "si", "ta"]) {
+      const res = await call("/admin/" + route + "?locale=" + locale, { cookie });
+      const json = (await res.json()) as { data: { items: unknown[] } };
+      expect(json.data.items.length).toBeGreaterThanOrEqual(count);
+    }
+  }
+  expect((await call("/admin/downloads")).status).toBe(404);
+  const result = await call("/admin/downloads", { cookie });
+  expect(result.status).toBe(200);
+  expect(result.headers.get("cache-control")).toContain("no-store");
+});

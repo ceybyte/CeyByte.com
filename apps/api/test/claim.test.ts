@@ -96,7 +96,7 @@ describe("Merchant Claim Flow & Security (F-09 / AC-09.1)", () => {
     expect(secondRes.claimed).toBe(false);
   });
 
-  it("POST /api/downloads issues a signed cb_claim cookie", async () => {
+  it("rejects anonymous registrations even with valid Turnstile", async () => {
     // Mock Turnstile siteverify
     const originalFetch = globalThis.fetch;
     globalThis.fetch = async (input, init) => {
@@ -130,19 +130,8 @@ describe("Merchant Claim Flow & Security (F-09 / AC-09.1)", () => {
         body: JSON.stringify(payload),
       });
 
-      expect(res.status).toBe(200);
-      const cookies = res.headers.getSetCookie();
-      const claimCookie = cookies.find((c) => c.startsWith("cb_claim="));
-      expect(claimCookie).toBeDefined();
-
-      // Check cookie structure: token.signature
-      const cookieValue = claimCookie?.split(";")[0]?.split("=")[1];
-      const [token, sig] = (cookieValue ?? "").split(".");
-      expect(token).toHaveLength(64);
-      expect(sig).toBeDefined();
-
-      const expectedSig = token ? await hmacSha256Hex(env.CLAIM_TOKEN_SECRET, token) : "";
-      expect(sig).toBe(expectedSig);
+      expect(res.status).toBe(401);
+      expect(res.headers.get("set-cookie")).toBeNull();
     } finally {
       globalThis.fetch = originalFetch;
     }

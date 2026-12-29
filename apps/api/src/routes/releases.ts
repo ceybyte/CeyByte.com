@@ -82,39 +82,51 @@ export const releasesRoutes = new Hono<AppEnv>()
    * Asynchronously logs installer_download_started event.
    */
   .get("/download/latest", async (c) => {
-    const ref = c.req.query("ref");
+    c.header("Cache-Control", "private, no-store");
+    c.header("Referrer-Policy", "no-referrer");
 
     // Validate the redirect against D1, even while edge caches still hold a withdrawn release.
-    const release = await c.env.DB.prepare(
-      "SELECT id, exe_url AS download_url FROM releases WHERE channel='stable' AND is_latest=1 AND is_yanked=0 LIMIT 1",
-    ).first<{ id: string; download_url: string }>();
+    let release = await c.env.DB.prepare(
+      "SELECT id, version, exe_url AS download_url FROM releases WHERE channel='stable' AND is_latest=1 AND is_yanked=0 LIMIT 1",
+    ).first<{ id: string; version: string; download_url: string }>();
     if (!release?.download_url) {
       // Match the metadata endpoint for an unseeded development or preview database.
       if (!release && c.env.ENVIRONMENT !== "production") {
         const previous = await c.env.DB.prepare(
           "SELECT id FROM releases WHERE channel='stable' LIMIT 1",
         ).first();
-        if (!previous) return c.redirect(FALLBACK_RELEASE.download_url, 302);
+        if (!previous) release = FALLBACK_RELEASE;
       }
+    }
+    if (!release?.download_url) {
       return c.json({ ok: false, error: { code: "RELEASE_UNAVAILABLE" } }, 503);
     }
+    const user = c.get("session")?.user;
+    if (!user?.emailVerified) return c.redirect("/en/download/", 302);
+    const requested = c.req.query("request");
+    const request = await c.env.DB.prepare(
+      "SELECT id FROM download_requests WHERE user_id=? AND (? IS NULL OR id=?) ORDER BY created_at DESC LIMIT 1",
+    )
+      .bind(user.id, requested ?? null, requested ?? null)
+      .first<{ id: string }>();
+    if (!request) return c.redirect("/en/download/", 302);
+    await c.env.DB.prepare(
+      "INSERT INTO installer_redirects(id,request_id,version,created_at) VALUES (?,?,?,?)",
+    )
+      .bind(crypto.randomUUID(), request.id, release.version, Date.now())
+      .run();
     const downloadUrl = release.download_url;
-    const releaseId = release.id;
+    const releaseId = release === FALLBACK_RELEASE ? null : release.id;
 
     // Asynchronously log the download event (02-TRD §7.3 step 2)
     c.executionCtx.waitUntil(
       (async () => {
         try {
-          let merchantId: string | null = null;
-          if (ref) {
-            const m = await c.env.DB.prepare(
-              "SELECT id FROM merchants WHERE public_id = ? AND deleted_at IS NULL",
-            )
-              .bind(ref)
-              .first<{ id: string }>();
-            if (m) merchantId = m.id;
-          }
-
+          const merchantId = await c.env.DB.prepare(
+            "SELECT id FROM merchants WHERE owner_user_id=? AND deleted_at IS NULL LIMIT 1",
+          )
+            .bind(user.id)
+            .first<string>("id");
           const ip = clientIp(c.req.raw.headers);
           const hashed = await ipHash(c.env, ip);
           const rawCf = c.req.raw as unknown as { cf?: { country?: string } };

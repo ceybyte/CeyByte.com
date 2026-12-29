@@ -67,11 +67,11 @@ describe("Releases API Endpoints", () => {
     expect(cached).not.toBeNull();
   });
 
-  it("GET /api/download/latest redirects with 302 to installer asset", async () => {
+  it("GET /api/download/latest directs guests to account registration", async () => {
     const res = await call("/api/download/latest?ref=m_testref");
     expect(res.status).toBe(302);
     const location = res.headers.get("location");
-    expect(location).toContain("CBPOSSetup-1.3.0.exe");
+    expect(location).toBe("/en/download/");
   });
   it("does not redirect to a withdrawn installer through a warm cache", async () => {
     await env.CACHE_KV.put("release:latest", JSON.stringify(FALLBACK_RELEASE));
