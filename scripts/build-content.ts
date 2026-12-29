@@ -109,9 +109,11 @@ async function run() {
     target === "production" ? "WHERE status = 'published'" : "WHERE status IN ('published', 'draft')";
   const docsQuery = `SELECT a.id, a.translation_key, a.locale, a.category_id, c.slug as category_slug, a.slug, a.title, a.summary, a.body_md, a.status, a.sort_order, a.published_at FROM docs_articles a LEFT JOIN docs_categories c ON a.category_id = c.id ${statusFilter} ORDER BY a.sort_order ASC;`;
   const rawDocs = await queryD1<Record<string, unknown> & { locale?: string }>(docsQuery);
+  if (target === "production" && (!rawDocs || !rawCategories))
+    throw new Error("Could not read the production documentation CMS");
   const docs: Array<Record<string, unknown> & { locale?: string }> =
-    rawDocs && rawDocs.length > 0 ? [...rawDocs] : (fallbackData?.docs ?? []);
-  if (fallbackData?.docs) {
+    rawDocs && (target === "production" || rawDocs.length > 0) ? [...rawDocs] : (fallbackData?.docs ?? []);
+  if (target !== "production" && fallbackData?.docs) {
     const presentLocales = new Set(docs.map((d) => d.locale));
     for (const loc of ["en", "si", "ta"]) {
       if (!presentLocales.has(loc)) {
@@ -127,7 +129,7 @@ async function run() {
     category_slug: string;
     body_md: string;
   }>;
-  for (const chapter of manual) {
+  for (const chapter of target === "production" ? [] : manual) {
     if (!docs.some((d) => d.locale === chapter.locale && d.slug === chapter.slug)) docs.push(chapter);
   }
   for (const [slug, title_en, title_si, title_ta] of [
@@ -209,7 +211,7 @@ async function run() {
       }
     }
   }
-  localize(docs, "docs");
+  if (target !== "production") localize(docs, "docs");
   const stableBuild = current && current.version !== "0.0.0-dev" ? current : stable;
   for (const doc of docs) {
     for (const key of ["body_md", "bodyMd", "summary", "title"]) {
@@ -293,7 +295,7 @@ async function run() {
         })
       : blogPool;
 
-  localize(filteredBlog, "blog");
+  if (target !== "production") localize(filteredBlog, "blog");
   // Process markdown AST and TOC for each blog post
   const blog = [];
   for (const raw of filteredBlog) {

@@ -76,6 +76,12 @@ jobs:
       - name: Import the three guides before generating search indexes
         if: steps.guides.outputs.version != ''
         run: python3 scripts/import-guides.py .guide-source "${{ steps.guides.outputs.version }}"
+      - name: Refresh unedited CMS chapters from the matching guide
+        if: steps.guides.outputs.version != ''
+        working-directory: apps/api
+        run: |
+          python3 ../../scripts/guide-updates.py > "$RUNNER_TEMP/guide.sql"
+          bunx wrangler d1 execute cbpos-db --remote --file "$RUNNER_TEMP/guide.sql" --yes
       - run: bun run build
         env:
           CBPOS_REMOTE_BUILD: "1"
