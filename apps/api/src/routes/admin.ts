@@ -14,7 +14,7 @@ import {
   users,
   sessions,
 } from "@cbpos/shared/db/schema";
-import { and, asc, gte, count, desc, eq, inArray, isNull, like, or } from "drizzle-orm";
+import { and, lte, asc, gte, count, desc, eq, inArray, isNull, like, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { auditInsert } from "../lib/audit";
 import { ApiError } from "../lib/errors";
@@ -63,13 +63,50 @@ export const adminRoutes = new Hono<AppEnv>()
     });
   })
 
+  .get("/admin/activity", async (c) => {
+    c.header("Cache-Control", "private, no-store");
+    const day = 86400000;
+    const offset = 330 * 60000;
+    const today = Math.floor((Date.now() + offset) / day) * day - offset;
+    const start = today - 29 * day;
+    // Return bounded daily aggregates only. Never send contact data to the chart.
+    const [activity, accounts] = await c.env.DB.batch<{
+      bucket: number;
+      kind: string;
+      n: number;
+      total: number;
+    }>([
+      c.env.DB.prepare(
+        `SELECT CAST((created_at-?1)/86400000 AS INTEGER) AS bucket,kind,count(*) AS n FROM download_requests WHERE created_at>=?1 GROUP BY bucket,kind
+      UNION ALL SELECT CAST((created_at-?1)/86400000 AS INTEGER), 'accounts',count(*) FROM users WHERE created_at>=?1 GROUP BY 1
+      UNION ALL SELECT CAST((created_at-?1)/86400000 AS INTEGER), 'redirects',count(*) FROM installer_redirects WHERE created_at>=?1 GROUP BY 1`,
+      ).bind(start),
+      c.env.DB.prepare("SELECT count(*) AS total FROM users"),
+    ]);
+    const series = Array.from({ length: 30 }, (_, i) => ({
+      time: start + i * day,
+      accounts: 0,
+      personal: 0,
+      business: 0,
+      redirects: 0,
+    }));
+    for (const row of activity?.results ?? []) {
+      const point = series[Number(row.bucket)];
+      const key = row.kind;
+      if (point && (key === "accounts" || key === "personal" || key === "business" || key === "redirects"))
+        point[key] = Number(row.n);
+    }
+    return c.json({ ok: true, data: { series, total: accounts?.results[0]?.total } });
+  })
+
   .get("/admin/downloads", async (c) => {
     c.header("Cache-Control", "private, no-store");
+    const report = exportOptions(c.req.query());
     const page = Math.min(100000, Math.max(0, Math.floor(Number(c.req.query("page")) || 0)));
     const kind = c.req.query("kind") || "";
     const term = (c.req.query("q") || "").trim().slice(0, 120);
     const days = Number(c.req.query("days"));
-    const since = days === 7 || days === 30 ? Date.now() - days * 86400000 : 0;
+    const since = days === 7 || days === 30 ? (report?.until ?? Date.now()) - days * 86400000 : 0;
     const join = " LEFT JOIN users u ON r.user_id=u.id";
     const where =
       " WHERE r.created_at>=?" +
@@ -79,6 +116,28 @@ export const adminRoutes = new Hono<AppEnv>()
         : "");
     const args = [since, ...(kind ? [kind] : []), ...(term ? [term] : [])];
     const from = " FROM download_requests r";
+    if (report) {
+      const result = await c.env.DB.prepare(
+        `SELECT r.id,r.user_id,u.email,r.kind,r.full_name,r.phone,r.shop_name,r.category,r.district,r.city,r.marketing_consent,r.preferred_locale,r.terms_version,r.version,r.created_at,
+      (SELECT group_concat(DISTINCT version) FROM installer_redirects WHERE request_id=r.id AND created_at<=?) AS versions,
+      (SELECT count(*) FROM installer_redirects WHERE request_id=r.id AND created_at<=?) AS redirects,
+      (SELECT max(created_at) FROM installer_redirects WHERE request_id=r.id AND created_at<=?) AS last_start` +
+          from +
+          join +
+          where +
+          " AND r.created_at<=? ORDER BY r.created_at DESC,r.id LIMIT 250 OFFSET ?",
+      )
+        .bind(report.until, report.until, report.until, ...args, report.until, report.offset)
+        .all();
+      if (!report.offset)
+        await auditInsert(c.get("db"), {
+          actorUserId: c.get("session")?.user.id ?? null,
+          action: "downloads.export_" + report.format,
+          entityType: "user",
+          diff: { note: "Started download request export" },
+        });
+      return c.json({ ok: true, data: { items: result.results, until: report.until } });
+    }
     const [totals, records] = await c.env.DB.batch([
       c.env.DB.prepare(
         `SELECT count(*) AS requests,count(distinct r.user_id) AS accounts,
@@ -1150,6 +1209,8 @@ export const adminRoutes = new Hono<AppEnv>()
   // 17. Users Management (01-PRD §F-08, S14)
   .get("/admin/users", async (c) => {
     const db = c.get("db");
+    c.header("Cache-Control", "private, no-store");
+    const report = exportOptions(c.req.query());
     const search = c.req.query("search");
     const role = c.req.query("role");
     const banned = c.req.query("banned");
@@ -1169,6 +1230,34 @@ export const adminRoutes = new Hono<AppEnv>()
       if (sCond) conditions.push(sCond);
     }
 
+    if (report) {
+      conditions.push(lte(users.createdAt, new Date(report.until)));
+      const items = await db
+        .select({
+          id: users.id,
+          name: users.name,
+          email: users.email,
+          emailVerified: users.emailVerified,
+          role: users.role,
+          banned: users.banned,
+          locale: users.locale,
+          createdAt: users.createdAt,
+          updatedAt: users.updatedAt,
+        })
+        .from(users)
+        .where(and(...conditions))
+        .orderBy(desc(users.createdAt), desc(users.id))
+        .limit(250)
+        .offset(report.offset);
+      if (!report.offset)
+        await auditInsert(db, {
+          actorUserId: c.get("session")?.user.id ?? null,
+          action: "users.export_" + report.format,
+          entityType: "user",
+          diff: { note: "Started account export" },
+        });
+      return c.json({ ok: true, data: { items, until: report.until } });
+    }
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     const [items, totalResult] = await Promise.all([
@@ -1282,3 +1371,20 @@ export const adminRoutes = new Hono<AppEnv>()
       data: updated,
     } as const);
   });
+
+function exportOptions(query: Record<string, string>) {
+  if (!query.export) return null;
+  const format = query.export;
+  const offset = Number(query.offset ?? 0);
+  const until = Number(query.until ?? Date.now());
+  if (
+    (format !== "csv" && format !== "xlsx") ||
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    !Number.isSafeInteger(until) ||
+    until <= 0 ||
+    until > Date.now()
+  )
+    throw new ApiError("VALIDATION_FAILED");
+  return { offset, until, format };
+}
