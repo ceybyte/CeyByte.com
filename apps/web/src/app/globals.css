@@ -829,3 +829,122 @@
     scroll-behavior: auto !important;
   }
 }
+
+.theme-icons svg {
+  grid-area: 1/1;
+}
+.theme-icons svg[data-hidden="true"] {
+  opacity: 0;
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .theme-icons svg {
+    transition:
+      opacity 160ms,
+      filter 160ms,
+      rotate 200ms ease-out;
+  }
+  .theme-icons svg[data-hidden="true"] {
+    filter: blur(3px);
+    rotate: -55deg;
+  }
+  :where(button:not(:disabled), [data-slot="button"]) {
+    transition-property: color, background-color, border-color, box-shadow, scale;
+    transition-duration: 120ms;
+  }
+  .confirm-mark {
+    animation: confirm 280ms ease-out;
+  }
+  @keyframes confirm {
+    0% {
+      scale: 0.82;
+    }
+    55% {
+      scale: 1.14;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  [data-doc-search] > :nth-child(2),
+  .gate-fields > *,
+  .feature-panel > *,
+  .admin-content > div > h1 {
+    animation: stage 190ms ease-out backwards;
+  }
+  .gate-fields > :nth-child(n + 2) {
+    animation-delay: 40ms;
+  }
+  .gate-fields > :nth-child(n + 3) {
+    animation-delay: 75ms;
+  }
+  @keyframes stage {
+    from {
+      opacity: 0.4;
+      translate: 0 6px;
+    }
+  }
+  .tour-screen,
+  .journal-lead {
+    animation: screen-in 260ms cubic-bezier(0.2, 0.75, 0.2, 1);
+  }
+  @keyframes screen-in {
+    from {
+      clip-path: inset(0 12% 0 0 round 10px);
+      opacity: 0.65;
+    }
+    to {
+      clip-path: inset(0 round 0);
+      opacity: 1;
+    }
+  }
+  header nav [aria-current="page"] > span {
+    animation: underline-in 180ms ease-out;
+  }
+  @keyframes underline-in {
+    from {
+      scale: 0 1;
+    }
+  }
+  nav button[aria-current="true"],
+  a[aria-current="page"] svg {
+    animation: cb-feedback 160ms ease-out;
+  }
+  [data-slot="accordion-content"][data-state="open"] {
+    animation: expand 200ms ease-out;
+  }
+  [data-slot="accordion-content"][data-state="closed"] {
+    animation: expand 160ms ease-in reverse;
+  }
+  @keyframes expand {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @supports (interpolate-size: allow-keywords) {
+    details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 180ms ease-out,
+        content-visibility 180ms allow-discrete;
+    }
+    details[open]::details-content {
+      block-size: auto;
+    }
+  }
+  @media (pointer: fine) {
+    .admin-content tbody tr {
+      transition: background-color 120ms;
+    }
+    .admin-content tbody tr:hover {
+      background-color: color-mix(in srgb, currentColor 4%, transparent);
+    }
+  }
+}

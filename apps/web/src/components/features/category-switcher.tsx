@@ -261,7 +261,7 @@ export function CategorySwitcher() {
       </div>
 
       {/* Category content container */}
-      <div key={activeTab}>
+      <div key={activeTab} className="feature-panel">
         <div className="border-hairline bg-surface/40 rounded-lg border p-6 sm:p-8 lg:p-10">
           {/* Header & shop challenge breakdown */}
           <div className="border-hairline-grid mb-8 border-b pb-8">

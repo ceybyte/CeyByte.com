@@ -86,7 +86,7 @@ export function WhatNextView({ data, onClose }: WhatNextViewProps) {
       )}
       <div className="flex items-start gap-3">
         <div className="bg-azure/10 border-azure/30 flex size-10 shrink-0 items-center justify-center rounded-full border">
-          <Check className="text-azure-text size-5 stroke-[2.5]" />
+          <Check className="confirm-mark text-azure-text size-5 stroke-[2.5]" />
         </div>
         <div>
           <h3 role="status" className="text-text text-lg font-bold sm:text-xl">

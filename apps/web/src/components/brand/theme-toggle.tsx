@@ -21,11 +21,9 @@ export function ThemeToggle({ toLight, toDark }: ThemeToggleProps) {
       aria-label={dark ? toLight : toDark}
       onClick={() => setTheme(dark ? "light" : "dark")}
     >
-      <span
-        key={dark ? "sun" : "moon"}
-        className="motion-safe:animate-in motion-safe:spin-in-90 motion-safe:fade-in-0 duration-200 ease-out"
-      >
-        {dark ? <Sun strokeWidth={1.5} /> : <Moon strokeWidth={1.5} />}
+      <span aria-hidden className="theme-icons grid">
+        <Sun strokeWidth={1.5} data-hidden={!dark} />
+        <Moon strokeWidth={1.5} data-hidden={dark} />
       </span>
     </Button>
   );

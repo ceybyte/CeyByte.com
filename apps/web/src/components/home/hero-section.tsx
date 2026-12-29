@@ -2,7 +2,7 @@
 
 import { TelemetryStrip } from "./telemetry-strip";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState, type MouseEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useGate } from "@/components/gate/gate-context";
@@ -28,6 +28,34 @@ export function HeroSection() {
       : locale === "ta"
         ? ["CB POS அறிமுகம்", "முந்தையது", "அடுத்து", "மீண்டும் பார்க்க"]
         : ["Explore CB POS", "Previous", "Next", "Start again"];
+  const start = useRef<number | null>(null);
+  const swiped = useRef(false);
+  const preview = useRef<HTMLDialogElement>(null);
+  const close = locale === "si" ? "වසන්න" : locale === "ta" ? "மூடு" : "Close";
+  function enlarge(event: MouseEvent<HTMLAnchorElement>) {
+    if (swiped.current && event.detail) {
+      event.preventDefault();
+      swiped.current = false;
+      return;
+    }
+    const dialog = preview.current;
+    if (!dialog?.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const from = event.currentTarget.getBoundingClientRect();
+    dialog.showModal();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = dialog.getBoundingClientRect();
+    dialog.animate(
+      [
+        {
+          transformOrigin: "top left",
+          transform: `translate(${from.x - to.x}px,${from.y - to.y}px) scale(${from.width / to.width})`,
+        },
+        { transformOrigin: "top left", transform: "none" },
+      ],
+      { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" },
+    );
+  }
   const src = `/pos/${locale}-${file}.png`;
   return (
     <section className="text-text mx-auto max-w-[1440px] px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
@@ -85,8 +113,34 @@ export function HeroSection() {
           </div>
           <a
             href={src}
+            onPointerDown={(e) => {
+              swiped.current = false;
+              if (e.pointerType !== "touch" || !e.isPrimary) return;
+              start.current = e.clientX;
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerCancel={() => {
+              start.current = null;
+            }}
+            onPointerUp={(e) => {
+              if (start.current === null || !e.isPrimary) return;
+              const dx = e.clientX - start.current;
+              start.current = null;
+              if (Math.abs(dx) < 44) return;
+              swiped.current = true;
+              const target = selected - Math.sign(dx);
+              if (screens[target]) select(target);
+              else if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                e.currentTarget.animate(
+                  [{ translate: "0" }, { translate: Math.sign(dx) * 10 + "px" }, { translate: "0" }],
+                  { duration: 200, easing: "ease-out" },
+                );
+              }
+            }}
+            onClick={enlarge}
+            aria-haspopup="dialog"
             aria-label={t("enlarge") + " — " + t(label)}
-            className="bg-surface-elevated relative block aspect-[8/5] cursor-zoom-in"
+            className="bg-surface-elevated relative block aspect-[8/5] cursor-zoom-in touch-pan-y touch-pinch-zoom"
           >
             <Image
               key={src}
@@ -95,7 +149,7 @@ export function HeroSection() {
               fill
               priority={selected === 0}
               alt={`CB POS — ${t(label)}`}
-              className="object-contain"
+              className="tour-screen object-contain"
             />
           </a>
           <div role="group" aria-label="CB POS" className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -122,6 +176,23 @@ export function HeroSection() {
           <figcaption aria-live="polite" className="mt-4 min-h-14 text-base">
             {t(description)}
           </figcaption>
+          <dialog
+            ref={preview}
+            aria-label={t(label)}
+            className="m-auto w-[96vw] max-w-[150vh] overflow-auto rounded-lg bg-black backdrop:bg-black/80"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) preview.current?.close();
+            }}
+          >
+            <button
+              className="absolute top-2 right-2 z-10 grid size-11 place-items-center rounded-full bg-black/80 text-2xl text-white"
+              aria-label={close}
+              onClick={() => preview.current?.close()}
+            >
+              ×
+            </button>
+            <Image unoptimized src={src} width={1440} height={900} className="h-auto w-full" alt={t(label)} />
+          </dialog>
         </figure>
       </div>
       <TelemetryStrip />

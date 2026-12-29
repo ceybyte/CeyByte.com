@@ -63,6 +63,7 @@ export function AdminNav({ counts }: AdminNavProps) {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? "page" : undefined}
               className={`flex min-h-11 shrink-0 items-center justify-between gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                 isActive
                   ? "bg-surface-elevated text-text-primary font-semibold"

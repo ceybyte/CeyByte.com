@@ -554,7 +554,7 @@ export function DonationCard({ initialPaymentOptions, copy }: DonationCardProps)
         <div className="flex flex-col items-center justify-center space-y-4 p-6 text-center">
           <div className="bg-gold/20 text-gold flex size-14 items-center justify-center rounded-full">
             {result === "approved" || result === "pending_review" ? (
-              <CheckCircle className="size-8" />
+              <CheckCircle className="confirm-mark size-8" />
             ) : (
               <ShieldAlert className="size-8" />
             )}

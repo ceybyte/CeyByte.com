@@ -52,6 +52,7 @@ export function DashboardNav({ locale, listing }: DashboardNavProps) {
             return (
               <Link
                 key={item.href}
+                aria-current={isActive ? "page" : undefined}
                 href={item.href}
                 className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-all ${
                   isActive
@@ -89,6 +90,7 @@ export function DashboardNav({ locale, listing }: DashboardNavProps) {
           return (
             <Link
               key={item.href}
+              aria-current={isActive ? "page" : undefined}
               href={item.href}
               className={`flex min-h-11 items-center gap-2 rounded px-3 py-2 text-sm font-medium whitespace-nowrap transition ${
                 isActive

@@ -160,7 +160,7 @@ export function DonationSettings({ initialSettings, onSaved }: DonationSettingsP
           }`}
         >
           {message.type === "success" ? (
-            <CheckCircle2 className="size-4 shrink-0" />
+            <CheckCircle2 className="confirm-mark size-4 shrink-0" />
           ) : (
             <AlertCircle className="size-4 shrink-0" />
           )}
