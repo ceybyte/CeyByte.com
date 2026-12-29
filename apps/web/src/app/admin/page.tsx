@@ -1,5 +1,6 @@
 "use client";
 
+import { ActivityPanel } from "@/features/admin/components/activity";
 import { AdminOverviewContext } from "@/features/admin/components/admin-shell";
 import React, { useContext, useState } from "react";
 import Link from "next/link";
@@ -129,9 +130,85 @@ export default function AdminOverviewPage() {
           </button>
         </div>
       </div>
-
+      {(problem || stale || mismatch) && (
+        <a role="alert" href="#release-health" className="block text-amber-600 underline">
+          Review release health before publishing
+        </a>
+      )}
+      {data && <ActivityPanel data={data} />}
+      {!data ? (
+        <p role="status">Loading overview…</p>
+      ) : (
+        <div className="border-hairline grid gap-7 border-t pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+          <section>
+            <h2 className="mb-4 text-xl font-semibold">Needs review</h2>
+            <div className="bg-surface divide-hairline divide-y overflow-hidden rounded-xl">
+              {(
+                [
+                  ["Donation slips", data.pendingSlips, "donations"],
+                  ["Open and triaged tickets", data.openTickets, "feedback"],
+                ] as const
+              ).map(([title, count, path]) => (
+                <Link
+                  key={path}
+                  href={"/admin/" + path}
+                  className="hover:bg-surface-elevated flex items-center justify-between gap-4 p-5"
+                >
+                  <span className="text-azure-text font-medium">{title}</span>
+                  <strong className="text-2xl tabular-nums">{count}</strong>
+                </Link>
+              ))}
+            </div>
+          </section>
+          <section>
+            <h2 className="mb-4 text-xl font-semibold">Community</h2>
+            {community === null ? (
+              <p>Loading totals…</p>
+            ) : community.length === 0 ? (
+              <p>Community totals unavailable.</p>
+            ) : (
+              <dl className="grid grid-cols-2 gap-5 lg:grid-cols-2">
+                {["Approved this month (Rs.)", "Public tickets planned", "In progress", "Shipped"].map(
+                  (label, i) => (
+                    <div key={label}>
+                      <dt className="text-muted text-sm">{label}</dt>
+                      <dd className="mt-1 text-xl tabular-nums">{community[i]?.toLocaleString("en-LK")}</dd>
+                    </div>
+                  ),
+                )}
+              </dl>
+            )}
+          </section>
+          <section className="lg:col-span-2">
+            {" "}
+            <details className="border-hairline border-y py-4">
+              <summary className="cursor-pointer">Download requests today</summary>
+              <p className="my-3 text-sm">
+                Personal{" "}
+                {data.requests?.filter((r) => r.kind === "personal").reduce((n, r) => n + r.total, 0) ?? 0} /
+                Business{" "}
+                {data.requests?.filter((r) => r.kind === "business").reduce((n, r) => n + r.total, 0) ?? 0} /
+                Marketing opt-ins {data.requests?.reduce((n, r) => n + r.opted, 0) ?? 0}
+              </p>
+              {data.requests?.map((r) => (
+                <p key={r.district + r.kind} className="capitalize">
+                  {r.district} — {r.kind} ({r.total})
+                </p>
+              ))}
+            </details>
+            <div className="text-azure-text mt-5 flex flex-wrap gap-x-6 gap-y-3 text-sm">
+              <Link href="/admin/users">User directory</Link>
+              <Link href="/admin/downloads">Download records</Link>
+              <Link href="/admin/merchants">Manage shops</Link>
+              <Link href="/admin/releases">Review releases</Link>
+              <Link href="/admin/docs">Edit help articles</Link>
+              <Link href="/en/feedback">Public roadmap</Link>
+            </div>
+          </section>
+        </div>
+      )}
       {health?.resources && <ResourceUsage {...health.resources} />}
-      <section className="border-hairline border-y py-5" aria-live="polite">
+      <section id="release-health" className="border-hairline border-y py-5" aria-live="polite">
         <h2 className="text-xl font-semibold">Release health</h2>
         <p className="mt-2">
           Website v{release.version}
@@ -166,90 +243,6 @@ export default function AdminOverviewPage() {
           <p role="alert">The website and latest import differ. Check deployment before rebuilding.</p>
         )}
       </section>
-      {!data ? (
-        <p role="status">Loading overview…</p>
-      ) : (
-        <div className="space-y-10 pt-5">
-          <section>
-            <h2 className="mb-4 text-xl font-semibold">Needs review</h2>
-            <div className="bg-surface divide-hairline divide-y">
-              {(
-                [
-                  ["Donation slips", data.pendingSlips, "donations"],
-                  ["Open and triaged tickets", data.openTickets, "feedback"],
-                ] as const
-              ).map(([title, count, path]) => (
-                <Link
-                  key={path}
-                  href={"/admin/" + path}
-                  className="hover:bg-surface-elevated flex items-center justify-between gap-4 p-5"
-                >
-                  <span className="text-azure-text font-medium">{title}</span>
-                  <strong className="text-2xl tabular-nums">{count}</strong>
-                </Link>
-              ))}
-            </div>
-          </section>
-          <section>
-            <h2 className="mb-4 text-xl font-semibold">Community</h2>
-            {community === null ? (
-              <p>Loading totals…</p>
-            ) : community.length === 0 ? (
-              <p>Community totals unavailable.</p>
-            ) : (
-              <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">
-                {["Approved this month (Rs.)", "Public tickets planned", "In progress", "Shipped"].map(
-                  (label, i) => (
-                    <div key={label}>
-                      <dt className="text-muted text-sm">{label}</dt>
-                      <dd className="mt-1 text-xl tabular-nums">{community[i]?.toLocaleString("en-LK")}</dd>
-                    </div>
-                  ),
-                )}
-              </dl>
-            )}
-          </section>
-          <section>
-            <h2 className="mb-5 text-xl font-semibold">Shop activity</h2>
-            <dl className="grid gap-6 sm:grid-cols-3">
-              {(
-                [
-                  ["Registered shops", data.merchants],
-                  ["Districts with public listings", data.districtsCovered + " / 25"],
-                  ["Installer redirects today", data.todayDownloads],
-                ] as const
-              ).map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-muted text-sm">{label}</dt>
-                  <dd className="mt-2 text-3xl font-semibold tabular-nums">{value}</dd>
-                </div>
-              ))}
-            </dl>
-            <details className="mt-6">
-              <summary className="cursor-pointer">Download requests today</summary>
-              <p className="my-3 text-sm">
-                Personal{" "}
-                {data.requests?.filter((r) => r.kind === "personal").reduce((n, r) => n + r.total, 0) ?? 0} /
-                Business{" "}
-                {data.requests?.filter((r) => r.kind === "business").reduce((n, r) => n + r.total, 0) ?? 0} /
-                Marketing opt-ins {data.requests?.reduce((n, r) => n + r.opted, 0) ?? 0}
-              </p>
-              {data.requests?.map((r) => (
-                <p key={r.district + r.kind} className="capitalize">
-                  {r.district} — {r.kind} ({r.total})
-                </p>
-              ))}
-            </details>
-            <div className="text-azure-text mt-8 flex flex-wrap gap-6">
-              <Link href="/admin/downloads">Download records</Link>
-              <Link href="/admin/merchants">Manage shops</Link>
-              <Link href="/admin/releases">Review releases</Link>
-              <Link href="/admin/docs">Edit help articles</Link>
-              <Link href="/en/feedback">Public roadmap</Link>
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   );
 }

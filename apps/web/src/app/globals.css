@@ -31,6 +31,7 @@
   --primary-press: #2fd611;
   --primary-foreground: #121212;
   --azure-300: #0eaae9;
+  --chart-personal: #9d8bf2;
   --azure-400: #0393dd;
   --azure-500: #017fd2;
   --azure-600: #016cc7;
@@ -947,4 +948,43 @@ html:has(dialog[open]) {
       background-color: color-mix(in srgb, currentColor 4%, transparent);
     }
   }
+}
+.activity-plot {
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0 calc(25% - 1px),
+    var(--hairline) calc(25% - 1px) 25%
+  );
+}
+.activity-bar {
+  width: 70%;
+  max-width: 46px;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--azure) 62%, transparent), var(--azure));
+  transform-origin: bottom;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .activity-bar {
+    animation: grow-volume 340ms cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+    transition: opacity 120ms;
+  }
+  @keyframes grow-volume {
+    from {
+      transform: scaleY(0);
+    }
+  }
+}
+.whatsapp-invite {
+  background-color: #087b52;
+  color: white;
+}
+.whatsapp-invite:hover {
+  background-color: #066341;
+}
+:root:not([data-theme="light"]) .whatsapp-invite {
+  background-color: #25d366;
+  color: #052d1b;
+}
+:root:not([data-theme="light"]) .whatsapp-invite:hover {
+  background-color: #55e48a;
 }

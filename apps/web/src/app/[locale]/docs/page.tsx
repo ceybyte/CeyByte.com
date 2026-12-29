@@ -1,7 +1,8 @@
+import {WhatsAppInvite} from "@/components/brand/whatsapp";
 import guide from "@/lib/guide-version.json";
 import React from "react";
 import Link from "next/link";
-import { MessageSquare, MessageCircleQuestion } from "lucide-react";
+import { MessageCircleQuestion } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { getCategories, getArticles } from "@/features/docs/source";
 import { HubStartHere } from "@/features/docs/components/hub-start-here";
@@ -76,15 +77,7 @@ export default async function DocsHubPage({ params }: { params: Promise<{ locale
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <a
-              href="https://chat.whatsapp.com/CB-POS-Community"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-md border border-hairline bg-surface-elevated px-4 py-2 text-xs font-medium text-text-primary transition-colors hover:border-azure/50 hover:bg-surface"
-            >
-              <MessageSquare className="h-4 w-4 text-emerald-400" />
-              <span>{t("help.whatsapp")}</span>
-            </a>
+<WhatsAppInvite label={t("help.whatsapp")}/>
             <Link
               href={`/${locale}/feedback/new?type=question`}
               className="inline-flex items-center gap-2 rounded-md border border-hairline bg-surface-elevated px-4 py-2 text-xs font-medium text-text-primary transition-colors hover:border-azure/50 hover:bg-surface"
