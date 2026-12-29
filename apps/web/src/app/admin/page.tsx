@@ -209,7 +209,7 @@ export default function AdminOverviewPage() {
                 [
                   ["Registered shops", data.merchants],
                   ["Districts with public listings", data.districtsCovered + " / 25"],
-                  ["Downloads started today", data.todayDownloads],
+                  ["Installer redirects today", data.todayDownloads],
                 ] as const
               ).map(([label, value]) => (
                 <div key={label}>
@@ -234,6 +234,7 @@ export default function AdminOverviewPage() {
               ))}
             </details>
             <div className="text-azure-text mt-8 flex flex-wrap gap-6">
+              <Link href="/admin/downloads">Download records</Link>
               <Link href="/admin/merchants">Manage shops</Link>
               <Link href="/admin/releases">Review releases</Link>
               <Link href="/admin/docs">Edit help articles</Link>

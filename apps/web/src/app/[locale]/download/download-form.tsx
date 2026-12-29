@@ -2,6 +2,8 @@
 
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
+import { WhatNextView } from "@/components/gate/what-next-view";
+import type { GateDownloadResult } from "@/components/gate/gate-context";
 import { TurnstileWidget } from "@/components/gate/turnstile-widget";
 import { Download } from "lucide-react";
 import { BUSINESS_CATEGORIES, DISTRICTS, type District } from "@cbpos/shared/enums";
@@ -33,8 +35,72 @@ export function DownloadForm({ locale, create = false }: DownloadFormProps) {
     lng: 79.8612,
   };
 
+  const [pending, submit] = useState(false);
+  const [result, finish] = useState<GateDownloadResult | null>(null);
+  const [error, showError] = useState("");
+  const [attempt, retry] = useState(0);
+  async function send(event: React.FormEvent<HTMLFormElement>) {
+    if (create) return;
+    event.preventDefault();
+    const form = event.currentTarget;
+    if (pending) return;
+    submit(true);
+    showError("");
+    try {
+      const body = new FormData(form);
+      if (!personal && sameAsPhone) body.set("whatsapp", phone);
+      const response = await fetch("/api/downloads", {
+        method: "POST",
+        headers: { accept: "application/json" },
+        body,
+      });
+      if (response.status === 401) {
+        location.reload();
+        return;
+      }
+      const json = await response.json();
+      if (!response.ok || !json.ok) {
+        const fields = json.error?.fields ?? {};
+        const field = form.elements.namedItem(Object.keys(fields)[0] ?? "");
+        if (field instanceof HTMLElement) {
+          field.focus();
+          field.setAttribute("aria-invalid", "true");
+        }
+        showError(
+          fields.phone || fields.whatsapp
+            ? tErrors("INVALID_PHONE")
+            : response.status === 422
+              ? t("fields")
+              : t("retry"),
+        );
+        return;
+      }
+      finish(json.data);
+      window.scrollTo(0, 0);
+      const link = document.createElement("a");
+      link.href = json.data.downloadUrl;
+      link.download = "";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch {
+      showError(t("retry"));
+    } finally {
+      submit(false);
+      setToken("");
+      retry((n) => n + 1);
+    }
+  }
+  const tErrors = useTranslations("errors");
+  if (result) return <WhatNextView data={result} />;
   return (
-    <form action="/api/downloads" method="POST" className="mx-auto max-w-xl space-y-6 sm:px-6">
+    <form
+      onSubmit={send}
+      onInput={(e) => (e.target as HTMLElement).removeAttribute("aria-invalid")}
+      action="/api/downloads"
+      method="POST"
+      className="mx-auto max-w-xl space-y-6 sm:px-6"
+    >
       {create && <input type="hidden" name="createListing" value="true" />}
       {/* Hidden Fields for No-JS Processing */}
       <input type="hidden" name="preferredLocale" value={locale} />
@@ -77,6 +143,7 @@ export function DownloadForm({ locale, create = false }: DownloadFormProps) {
           </Label>
           <Input
             id="nojs-fullName"
+            autoComplete="name"
             name="fullName"
             required
             data-ph-no-capture="true"
@@ -126,6 +193,7 @@ export function DownloadForm({ locale, create = false }: DownloadFormProps) {
             </span>
             <Input
               id="nojs-phone"
+              autoComplete="tel"
               name="phone"
               type="tel"
               required
@@ -272,17 +340,25 @@ export function DownloadForm({ locale, create = false }: DownloadFormProps) {
         </div>
       </div>
 
-      <TurnstileWidget onToken={setToken} />
+      {error && (
+        <p role="alert" className="text-error">
+          {error}
+        </p>
+      )}
+      <TurnstileWidget key={attempt} onToken={setToken} />
       <div className="pt-2">
         <Button
           type="submit"
-          disabled={!token}
+          loading={pending}
+          disabled={!token || pending}
           variant="primary"
           size="xl"
           className="w-full whitespace-normal"
         >
           <Download className="mr-1.5 size-5" />
-          <span>{create ? t("addShop") : t("s2.cta")}</span>
+          <span>
+            {pending ? t("s2.submitting") : !token ? t("verifying") : create ? t("addShop") : t("s2.cta")}
+          </span>
         </Button>
       </div>
     </form>

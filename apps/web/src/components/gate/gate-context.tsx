@@ -34,14 +34,6 @@ interface GateContextValue {
 
 const GateContext = createContext<GateContextValue | null>(null);
 
-const STORAGE_KEY = "cb_gate_draft_s1";
-
-function readCookie(name: string): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
-  return match ? decodeURIComponent(match[1] ?? "") : null;
-}
-
 function SearchParamsSync({ onDownloadParam }: { onDownloadParam: () => void }) {
   const searchParams = useSearchParams();
   useEffect(() => {
@@ -58,46 +50,17 @@ export function GateProvider({ children }: { children: ReactNode }) {
   const [step1Draft, setStep1DraftState] = useState<Partial<Step1ShopData> | null>(null);
   const [downloadResult, setDownloadResult] = useState<GateDownloadResult | null>(null);
 
-  // Restore Step 1 draft from sessionStorage on mount
-  useEffect(() => {
-    try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        setStep1DraftState(JSON.parse(saved));
-      }
-    } catch {
-      // ignore storage access errors
-    }
-  }, []);
-
-  const setStep1Draft = useCallback((draft: Partial<Step1ShopData> | null) => {
-    setStep1DraftState(draft);
-    try {
-      if (draft) {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
-      } else {
-        sessionStorage.removeItem(STORAGE_KEY);
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
-
+  // Keep contact details in memory only while the form is active.
+  const setStep1Draft = setStep1DraftState;
   const openGate = useCallback((targetStep?: GateStep) => {
-    // If user has returning visitor cookie cb_gate_done=1, jump straight to What Next unless explicitly requested
-    const hasDoneCookie = readCookie("cb_gate_done") === "1";
-    if (targetStep) {
-      setStep(targetStep);
-    } else if (hasDoneCookie) {
-      setStep("done");
-    } else {
-      setStep(1);
-    }
+    setStep(targetStep ?? 1);
+    setDownloadResult(null);
     setIsOpen(true);
   }, []);
 
   const closeGate = useCallback(() => {
     setIsOpen(false);
+    setStep1DraftState(null);
     // Remove ?download=1 query param if present
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);

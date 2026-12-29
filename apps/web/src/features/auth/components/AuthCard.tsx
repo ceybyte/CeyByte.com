@@ -12,6 +12,7 @@ interface AuthCardProps {
   locale: string;
   hasClaimContext: boolean;
   redirectTo?: string;
+  compact?: boolean;
   copy: {
     signinTitle: string;
     signupTitle: string;
@@ -31,7 +32,7 @@ interface AuthCardProps {
   };
 }
 
-export function AuthCard({ locale, hasClaimContext, redirectTo, copy }: AuthCardProps) {
+export function AuthCard({ compact, locale, hasClaimContext, redirectTo, copy }: AuthCardProps) {
   const [mode, setMode] = useState<"signin" | "signup">(hasClaimContext ? "signup" : "signin");
   const [googleLoading, setGoogleLoading] = useState(false);
 
@@ -55,28 +56,30 @@ export function AuthCard({ locale, hasClaimContext, redirectTo, copy }: AuthCard
       <Crosshair className="-bottom-[4.5px] -left-[4.5px]" />
       <Crosshair className="-right-[4.5px] -bottom-[4.5px]" />
 
-      {/* Header with Logo */}
-      <div className="mb-6 flex flex-col items-center text-center">
-        <Link href={`/${locale}`} className="mb-3 inline-block">
-          <LogoSlash className="h-6 w-auto" />
-        </Link>
-        <h1 className="text-foreground text-xl font-bold tracking-tight">
-          {mode === "signin" ? copy.signinTitle : copy.signupTitle}
-        </h1>
+      {!compact && (
+        <>
+          <div className="mb-6 flex flex-col items-center text-center">
+            <Link href={`/${locale}`} className="mb-3 inline-block">
+              <LogoSlash className="h-6 w-auto" />
+            </Link>
+            <h1 className="text-foreground text-xl font-bold tracking-tight">
+              {mode === "signin" ? copy.signinTitle : copy.signupTitle}
+            </h1>
 
-        {hasClaimContext ? (
-          <div className="mt-2.5 rounded border border-cyan-800/60 bg-cyan-950/40 p-2.5 text-left">
-            <p className="font-sans text-xs leading-relaxed text-cyan-200">{copy.claimContext}</p>
+            {hasClaimContext ? (
+              <div className="mt-2.5 rounded border border-cyan-800/60 bg-cyan-950/40 p-2.5 text-left">
+                <p className="font-sans text-xs leading-relaxed text-cyan-200">{copy.claimContext}</p>
+              </div>
+            ) : (
+              <p className="text-muted-foreground mt-1.5 text-xs">
+                {mode === "signin"
+                  ? "Sign in to manage your CB POS listing"
+                  : "Create an account to manage your CB POS listing"}
+              </p>
+            )}
           </div>
-        ) : (
-          <p className="text-muted-foreground mt-1.5 text-xs">
-            {mode === "signin"
-              ? "Sign in to manage your CB POS listing"
-              : "Create an account to manage your CB POS listing"}
-          </p>
-        )}
-      </div>
-
+        </>
+      )}
       {/* Social OAuth: Google */}
       <div className="mb-5">
         <button

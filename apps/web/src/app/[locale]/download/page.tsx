@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { buildMetadata } from "@/lib/metadata";
-import { DownloadForm } from "./download-form";
+
 import { DownloadView } from "./download-view";
 
 export function generateStaticParams() {
@@ -34,9 +34,9 @@ export default async function DownloadPage({ params }: Props) {
   setRequestLocale(locale);
 
   return (
-    <div className="bg-canvas min-h-[calc(100vh-var(--header-h))] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <div className="bg-canvas min-h-[calc(100vh-var(--header-h))] px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
       <div className="mx-auto max-w-2xl">
-        <Suspense fallback={<DownloadForm locale={locale} />}>
+        <Suspense fallback={<div role="status">CB POS…</div>}>
           <DownloadView locale={locale} />
         </Suspense>
       </div>

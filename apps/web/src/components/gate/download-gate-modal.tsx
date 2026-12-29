@@ -23,12 +23,32 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
+import { DownloadAccess } from "./download-access";
 import { useGate } from "./gate-context";
 import { MiniMap, DISTRICT_CENTROIDS } from "./mini-map";
 import { WhatNextView } from "./what-next-view";
 import { TurnstileWidget } from "./turnstile-widget";
 
 export function DownloadGateModal() {
+  const { isOpen, closeGate } = useGate();
+  if (!isOpen) return null;
+  return (
+    <Dialog open onOpenChange={(open) => !open && closeGate()}>
+      <DialogContent
+        className="gate-panel bg-surface border-hairline max-w-[560px] overflow-y-auto p-6"
+        showCloseButton={false}
+        data-lenis-prevent
+      >
+        <DialogTitle className="sr-only">CB POS</DialogTitle>
+        <DialogDescription className="sr-only">Windows</DialogDescription>
+        <DownloadAccess onClose={closeGate}>
+          <GateSteps />
+        </DownloadAccess>
+      </DialogContent>
+    </Dialog>
+  );
+}
+function GateSteps() {
   const { isOpen, step, setStep, closeGate, step1Draft, setStep1Draft, downloadResult, setDownloadResult } =
     useGate();
 
@@ -209,14 +229,19 @@ export function DownloadGateModal() {
 
         const json = await res.json();
         if (!res.ok || !json.ok) {
+          if (res.status === 401) {
+            window.location.assign("/" + locale + "/download/");
+            return;
+          }
           if (json?.error?.fields) {
-            setErrors(json.error.fields);
+            setErrors({ form: t("fields") });
           } else {
             setErrors({ form: tErrors("INTERNAL", { requestId: json?.error?.requestId ?? "unknown" }) });
           }
           return;
         }
 
+        setStep1Draft(null);
         setDownloadResult(json.data);
         setStep("done");
 
@@ -255,8 +280,10 @@ export function DownloadGateModal() {
       termsAccepted,
       locale,
       turnstileToken,
+      setStep1Draft,
       setDownloadResult,
       setStep,
+      t,
       tErrors,
     ],
   );
@@ -631,7 +658,9 @@ export function DownloadGateModal() {
                 className="min-w-0 flex-1 shrink px-2 whitespace-normal"
               >
                 <Download className="size-4" />
-                <span>{isSubmitting ? t("s2.submitting") : t("s2.cta")}</span>
+                <span>
+                  {isSubmitting ? t("s2.submitting") : !turnstileToken ? t("verifying") : t("s2.cta")}
+                </span>
               </Button>
             </div>
           </form>
@@ -643,23 +672,9 @@ export function DownloadGateModal() {
     );
   };
 
-  if (!isOpen) return null;
-
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && closeGate()}>
-      <DialogContent
-        className="gate-panel bg-surface border-hairline max-w-[560px] overflow-y-auto p-6"
-        showCloseButton={false}
-        data-lenis-prevent
-      >
-        <DialogTitle className="sr-only">CB POS</DialogTitle>
-        <DialogDescription className="sr-only">
-          {personal ? t("personalTitle") : t("s1.title")}
-        </DialogDescription>
-        <div ref={panel} className="gate-frame">
-          {renderContent()}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <div ref={panel} className="gate-frame">
+      {renderContent()}
+    </div>
   );
 }

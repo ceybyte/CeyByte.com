@@ -1,6 +1,8 @@
 export interface OverviewData {
   merchants: number;
   pendingSlips: number;
+  docs?: number;
+  blog?: number;
   openTickets: number;
   districtsCovered: number;
   requests?: { kind: string; district: string; total: number; opted: number }[];

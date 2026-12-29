@@ -34,7 +34,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         heading: "2. Description of Service",
         paragraphs: [
           "Ceylon Byte provides ceybyte.com as a distribution platform, documentation hub, and community merchant directory for CB\u00A0POS desktop software.",
-          "We offer software releases for manual download. To download CB\u00A0POS, merchants provide verifiable shop registration information through our download gate.",
+          "We offer software releases for manual download. To download CB\u00A0POS, sign in with a verified account and provide personal or business details. You can download for personal use without a shop.",
         ],
       },
       {
@@ -138,7 +138,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         heading: "3. Website Data Collected",
         paragraphs: [
           "When using ceybyte.com, we collect the details you submit through our forms:",
-          "Downloads require your name, phone number and district. We record the request date, release version and your choices. We use district totals to understand where CB POS is used. For personal use, your town is optional and no shop or map listing is created.",
+          "Website downloads require a verified account, name, phone number and district. We link your email to the details you submit, the request date, your consent choices and each installer version requested through the website. We cannot see whether installation finishes. We use district totals to understand where CB POS is used. For personal use, your town is optional and no shop or map listing is created.",
           "For shop downloads we also collect the business name, category, town, map location and any WhatsApp number you provide. Publishing your shop on the map is optional. Phone and WhatsApp numbers stay private.",
           "We only use your number for CB POS marketing calls or texts if you opt in. You can withdraw permission by emailing privacy@ceybyte.com.",
           "• Support Tickets: Issue title, description, and attached log snippets.",
@@ -249,7 +249,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         id: "local-storage",
         heading: "3. Local Storage Preferences",
         paragraphs: [
-          "We use browser `localStorage` solely to preserve your preferred theme (dark or light) and download gate wizard draft state. These values remain on your device and are never transmitted to marketing entities.",
+          "We use browser `localStorage` to remember your preferred theme (dark or light).",
         ],
       },
     ],

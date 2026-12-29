@@ -66,6 +66,8 @@ export function AdminShell({ children }: AdminShellProps) {
           counts={{
             merchants: overview?.merchants,
             donations: overview?.pendingSlips,
+            docs: overview?.docs,
+            blog: overview?.blog,
             feedback: overview?.openTickets,
           }}
         />
