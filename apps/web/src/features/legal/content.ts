@@ -248,9 +248,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         id: "local-storage",
         heading: "3. Local Storage Preferences",
-        paragraphs: [
-          "We use browser `localStorage` to remember your preferred theme (dark or light).",
-        ],
+        paragraphs: ["We use browser `localStorage` to remember your preferred theme (dark or light)."],
       },
     ],
   },

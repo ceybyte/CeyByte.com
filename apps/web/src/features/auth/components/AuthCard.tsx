@@ -18,6 +18,7 @@ interface AuthCardProps {
     signupTitle: string;
     claimContext: string;
     google: string;
+    googleError: string;
     or: string;
     emailLabel: string;
     sendOtp: string;
@@ -36,13 +37,18 @@ export function AuthCard({ compact, locale, hasClaimContext, redirectTo, copy }:
   const [mode, setMode] = useState<"signin" | "signup">(hasClaimContext ? "signup" : "signin");
   const [googleLoading, setGoogleLoading] = useState(false);
 
+  const [failed, setFailed] = useState(false);
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     try {
-      await authClient.signIn.social({
+      setFailed(false);
+      const result = await authClient.signIn.social({
         provider: "google",
         callbackURL: redirectTo || `/${locale}/dashboard`,
       });
+      if (result?.error) setFailed(true);
+    } catch {
+      setFailed(true);
     } finally {
       setGoogleLoading(false);
     }
@@ -99,7 +105,11 @@ export function AuthCard({ compact, locale, hasClaimContext, redirectTo, copy }:
         </button>
       </div>
 
-      {/* Or Divider */}
+      {failed && (
+        <p role="alert" className="mb-3 text-sm">
+          {copy.googleError}
+        </p>
+      )}
       <div className="relative mb-5 flex items-center justify-center">
         <div className="border-border w-full border-t" />
         <span className="bg-card text-muted-foreground relative px-3 font-mono text-xs tracking-widest uppercase">
@@ -124,16 +134,17 @@ export function AuthCard({ compact, locale, hasClaimContext, redirectTo, copy }:
         }}
       />
 
-      {/* Footer Switcher */}
-      <div className="border-border/60 mt-6 border-t pt-4 text-center">
-        <button
-          type="button"
-          onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-          className="text-muted-foreground hover:text-foreground cursor-pointer text-xs underline transition"
-        >
-          {mode === "signin" ? copy.switchToSignup : copy.switchToSignin}
-        </button>
-      </div>
+      {!compact && (
+        <div className="border-border/60 mt-6 border-t pt-4 text-center">
+          <button
+            type="button"
+            onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
+            className="text-muted-foreground hover:text-foreground cursor-pointer text-xs underline transition"
+          >
+            {mode === "signin" ? copy.switchToSignup : copy.switchToSignin}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

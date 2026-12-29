@@ -23,6 +23,7 @@ export function AuthView({ locale, destination }: { locale: string; destination?
         signupTitle: t("title.signup"),
         claimContext: t("claim.context"),
         google: t("google"),
+        googleError: t("googleError"),
         or: t("or"),
         emailLabel: t("email.label"),
         sendOtp: t("otp.send"),

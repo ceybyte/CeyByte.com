@@ -891,6 +891,7 @@
     "claim": {
       "context": "Create an account to look after your shop's listing on the CB POS map."
     },
+    "googleError": "Google sign-in failed. Try again or use an email code below.",
     "google": "Continue with Google",
     "or": "or",
     "email": {
