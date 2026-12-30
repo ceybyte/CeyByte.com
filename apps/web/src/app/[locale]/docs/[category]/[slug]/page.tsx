@@ -1,4 +1,5 @@
 import React from "react";
+import guide from "@/lib/guide-version.json";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, ArrowLeft, ArrowRight, Calendar, Laptop } from "lucide-react";
@@ -68,6 +69,9 @@ export default async function DocArticlePage({ params }: DocPageProps) {
   const articles = getArticles(locale);
   const currentCategory = getCategoryBySlug(category, locale);
   const navigation = getDocsNavigation(category, slug, locale);
+  const version = article.id.startsWith("manual-")
+    ? `v${guide.version}`
+    : article.appVersionMin && `v${article.appVersionMin}+`;
   const isTax = isTaxArticle(article);
 
   // Strip leading H1 from markdown so the page maintains exactly ONE <h1> element (AC-05.3)
@@ -83,7 +87,7 @@ export default async function DocArticlePage({ params }: DocPageProps) {
         month: "short",
         year: "numeric",
       })
-    : "25 Oct 2026";
+    : null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -143,14 +147,18 @@ export default async function DocArticlePage({ params }: DocPageProps) {
 
             {/* Badges (Version & Date) */}
             <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono text-text-muted">
-              <div className="inline-flex items-center gap-1.5 rounded border border-hairline bg-surface px-2 py-0.5">
-                <Laptop className="h-3 w-3 text-azure" />
-                <span>{t("article.appliesTo", { version: "v1.3+" })}</span>
-              </div>
-              <div className="inline-flex items-center gap-1.5 rounded border border-hairline bg-surface px-2 py-0.5">
-                <Calendar className="h-3 w-3 text-text-muted" />
-                <span>{t("article.updated", { date: updatedDate })}</span>
-              </div>
+              {version && (
+                <div className="inline-flex items-center gap-1.5 rounded border border-hairline bg-surface px-2 py-0.5">
+                  <Laptop className="h-3 w-3 text-azure" />
+                  <span>{t("article.appliesTo", { version })}</span>
+                </div>
+              )}
+              {updatedDate && (
+                <div className="inline-flex items-center gap-1.5 rounded border border-hairline bg-surface px-2 py-0.5">
+                  <Calendar className="h-3 w-3 text-text-muted" />
+                  <span>{t("article.updated", { date: updatedDate })}</span>
+                </div>
+              )}
             </div>
           </div>
 

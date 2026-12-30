@@ -107,7 +107,7 @@ async function run() {
   // 2. Docs Articles (published or non-prod drafts)
   const statusFilter =
     target === "production" ? "WHERE status = 'published'" : "WHERE status IN ('published', 'draft')";
-  const docsQuery = `SELECT a.id, a.translation_key, a.locale, a.category_id, c.slug as category_slug, a.slug, a.title, a.summary, a.body_md, a.status, a.sort_order, a.published_at FROM docs_articles a LEFT JOIN docs_categories c ON a.category_id = c.id ${statusFilter} ORDER BY a.sort_order ASC;`;
+  const docsQuery = `SELECT a.id, a.translation_key, a.locale, a.category_id, c.slug as category_slug, a.slug, a.title, a.summary, a.body_md, a.status, a.sort_order, a.published_at, a.app_version_min, a.created_at, a.updated_at FROM docs_articles a LEFT JOIN docs_categories c ON a.category_id = c.id ${statusFilter} ORDER BY a.sort_order ASC;`;
   const rawDocs = await queryD1<Record<string, unknown> & { locale?: string }>(docsQuery);
   if (target === "production" && (!rawDocs || !rawCategories))
     throw new Error("Could not read the production documentation CMS");
@@ -124,13 +124,28 @@ async function run() {
   }
 
   const manual = JSON.parse(readFileSync(resolve(ROOT_DIR, "content/user-guide.json"), "utf8")) as Array<{
+    id: string;
+    title: string;
+    summary: string;
     slug: string;
     locale: string;
     category_slug: string;
     body_md: string;
   }>;
   for (const chapter of target === "production" ? [] : manual) {
-    if (!docs.some((d) => d.locale === chapter.locale && d.slug === chapter.slug)) docs.push(chapter);
+    const existing = docs.find((d) => d.locale === chapter.locale && d.slug === chapter.slug);
+    if (!existing) docs.push(chapter);
+    // Mirror the deployment refresh without writing to a developer's local CMS.
+    else if (
+      target === "local" &&
+      existing.id === chapter.id &&
+      existing.status === "published" &&
+      existing.created_at != null &&
+      existing.created_at === existing.updated_at
+    ) {
+      const { title, summary, body_md } = chapter;
+      Object.assign(existing, { title, summary, body_md });
+    }
   }
   for (const [slug, title_en, title_si, title_ta] of [
     ["purchasing", "Purchasing", "මිලදී ගැනීම්", "கொள்முதல்"],

@@ -52,12 +52,13 @@ jobs:
         env:
           GUIDE_TOKEN: ${{ secrets.CB_POS_GUIDES_READ_TOKEN }}
         run: |
+          CBPOS_REMOTE_BUILD=1 bun run build:content
+          version=$(jq -er '[.[] | select(.channel=="stable" and (.is_latest==1 or .is_latest==true))][0].version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' apps/web/.content/releases.json)
+          echo "stable=$version" >> "$GITHUB_OUTPUT"
           if [ -z "$GUIDE_TOKEN" ]; then
             echo "::warning::Using committed guides until CB_POS_GUIDES_READ_TOKEN is configured"
             exit 0
           fi
-          CBPOS_REMOTE_BUILD=1 bun run build:content
-          version=$(jq -er '[.[] | select(.channel=="stable" and (.is_latest==1 or .is_latest==true))][0].version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' apps/web/.content/releases.json)
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Read only the matching CB POS guide files
         if: steps.guides.outputs.version != ''
@@ -77,9 +78,15 @@ jobs:
         if: steps.guides.outputs.version != ''
         run: python3 scripts/import-guides.py .guide-source "${{ steps.guides.outputs.version }}"
       - name: Refresh unedited CMS chapters from the matching guide
-        if: steps.guides.outputs.version != ''
+        if: steps.guides.outputs.stable != ''
         working-directory: apps/api
+        env:
+          STABLE_VERSION: ${{ steps.guides.outputs.stable }}
         run: |
+          if [ "$(jq -er .version ../web/src/lib/guide-version.json)" != "$STABLE_VERSION" ]; then
+            echo "::warning::Guide version differs from stable. Leaving CMS chapters untouched."
+            exit 0
+          fi
           python3 ../../scripts/guide-updates.py > "$RUNNER_TEMP/guide.sql"
           bunx wrangler d1 execute cbpos-db --remote --file "$RUNNER_TEMP/guide.sql" --yes
       - run: bun run build
