@@ -176,3 +176,11 @@ export function getRelatedPosts(
     .slice(0, limit)
     .map((item) => item.post);
 }
+
+// Scheduled posts can have an edit timestamp earlier than their publication.
+export function blogModifiedAt(post: Pick<BlogPost, "updatedAt" | "publishedAt">) {
+  const dates = [post.updatedAt, post.publishedAt]
+    .flatMap((value) => (value ? [new Date(value).getTime()] : []))
+    .filter(Number.isFinite);
+  return dates.length ? new Date(Math.max(...dates)).toISOString() : undefined;
+}
