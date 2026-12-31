@@ -1,0 +1,138 @@
+{
+  "summary": {
+    "health_score": 60,
+    "business_type": "Retail software",
+    "top_findings": [
+      "114 canonical mismatches",
+      "130 intended URLs absent from sitemap",
+      "195 missing default previews"
+    ]
+  },
+  "categories": [
+    {
+      "name": "Technical",
+      "score": 45,
+      "weight": 22,
+      "notes": "All 198 returned HTTP 200. The live sitemap lists 70 URLs including login and feedback submission. Added public translations and guides, excluded private and utility pages, removed synthetic update dates."
+    },
+    {
+      "name": "Content",
+      "score": 75,
+      "weight": 23,
+      "notes": "28 guide articles and 16 posts per language support concrete retail tasks. Verify the Kandy shop story and its 500 daily slips claim with the merchant or label it as an illustration if fictional. Review tax guidance against dated official sources."
+    },
+    {
+      "name": "On-page",
+      "score": 55,
+      "weight": 20,
+      "notes": "Wrong language targets mirror the canonical issue. 180 distinct titles. Added localised entry-page metadata, corrected six imported headings and supplied translated download fallback content."
+    },
+    {
+      "name": "Structured data",
+      "score": 60,
+      "weight": 10,
+      "notes": "48 Article, three SoftwareApplication and three FAQPage blocks. Fixed article publisher image, added article language and preview, WebSite and Organization on homepages. No fabricated ratings. Validate rendered pages after deployment."
+    },
+    {
+      "name": "Performance",
+      "score": 70,
+      "weight": 10,
+      "notes": "Provisional lab assessment only. Test cold mobile loads on local networks before further optimisation."
+    },
+    {
+      "name": "AI search",
+      "score": 60,
+      "weight": 10,
+      "notes": "Public articles render in HTML and robots allows public crawling. Wrong canonicals undermine source identity. Keep concise answers, dates and named sources near claims. No assistant citation share measured."
+    },
+    {
+      "name": "Images",
+      "score": 60,
+      "weight": 5,
+      "notes": "No missing alt attributes detected. Alt quality still needs human review. Default share image returned 404. Reused generated blog and guide images."
+    }
+  ],
+  "limitations": [
+    "No Search Console, field metrics or backlink index"
+  ],
+  "meta": {
+    "domain": "ceybyte.com",
+    "url": "https://ceybyte.com/",
+    "audit_date": "2026-12-31",
+    "pages_crawled": 255,
+    "html_pages": 198,
+    "sitemap_urls": 70,
+    "data_sources": [
+      "curl",
+      "Chrome",
+      "WebSearch",
+      "Next.js export"
+    ],
+    "unavailable": [
+      "GSC",
+      "GA4",
+      "CrUX",
+      "backlink index"
+    ]
+  },
+  "keyword_opportunities": {
+    "data_source": "WebSearch and editorial hypotheses",
+    "items": [
+      {
+        "keyword": "free POS software Sri Lanka",
+        "target_url": "https://ceybyte.com/en/",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "recommended_action": "Optimize existing URL"
+      },
+      {
+        "keyword": "pharmacy POS Sri Lanka",
+        "target_url": "https://ceybyte.com/en/features/pharmacy/",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "recommended_action": "Optimize existing URL"
+      },
+      {
+        "keyword": "download CB POS Windows",
+        "target_url": "https://ceybyte.com/en/download/",
+        "search_volume": null,
+        "difficulty_score": null,
+        "current_position": null,
+        "recommended_action": "Optimize existing URL"
+      }
+    ]
+  },
+  "paa_and_questions": {
+    "data_source": "Inferred from product and search sample",
+    "items": [
+      {
+        "question": "Can CB POS print receipts offline?",
+        "source_type": "inferred_question",
+        "target_url": "https://ceybyte.com/en/"
+      }
+    ]
+  },
+  "assistant_visibility": {
+    "summary": "Not measured. No assistant citation results available.",
+    "items": []
+  },
+  "fix_kit": {
+    "fixes_dir": "fixes/",
+    "unconfirmed_facts": [
+      "TO CONFIRM: Merchant consent and traffic metrics"
+    ],
+    "files": [
+      {
+        "filename": "README.md",
+        "type": "md",
+        "title": "Release checks",
+        "target": "Website export",
+        "impact": "High",
+        "effort": "Low",
+        "has_placeholders": true, "publishable": false
+      }
+    ]
+  }
+}
