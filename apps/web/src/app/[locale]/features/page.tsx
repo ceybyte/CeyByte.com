@@ -17,12 +17,26 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  const copy = {
+    en: [
+      "Features by Shop Type · CB POS",
+      "Explore CB POS features for Sri Lankan grocery stores, pharmacies, hardware shops, and retail counters. Offline billing, zero subscriptions, automated VAT/SSCL.",
+    ],
+    si: [
+      "වෙළඳසැලේ වර්ගය අනුව CB POS පහසුකම්",
+      "සිල්ලර වෙළඳසැල්, ඔසුසල් සහ ගොඩනැගිලි ද්‍රව්‍ය අලෙවිසැල් සඳහා බිල්පත් සහ තොග කළමනාකරණ පහසුකම් බලන්න.",
+    ],
+    ta: [
+      "கடை வகைக்கு ஏற்ப CB POS வசதிகள்",
+      "மளிகைக் கடைகள், மருந்தகங்கள் மற்றும் வன்பொருள் கடைகளில் விற்பனையையும் சரக்கு இருப்பையும் நிர்வகிக்கும் முறைகளை அறியுங்கள்.",
+    ],
+  } as const;
+  const [title, description] = copy[locale as keyof typeof copy] ?? copy.en;
   return buildMetadata({
     locale,
     path: "/features",
-    title: "Features by Shop Type · CB POS",
-    description:
-      "Explore CB POS features for Sri Lankan grocery stores, pharmacies, hardware shops, and retail counters. Offline billing, zero subscriptions, automated VAT/SSCL.",
+    title,
+    description,
   });
 }
 

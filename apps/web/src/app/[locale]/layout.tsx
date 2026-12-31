@@ -36,17 +36,26 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  const base = buildMetadata({
-    locale,
-    path: "/",
-    title: "CeyByte — Free Point of Sale Software for Sri Lankan Shops (CB\u00a0POS)",
-    description:
-      "Free Windows point-of-sale software that bills without the internet, works out 18% VAT and 2.5% SSCL from the shelf price, and prints Sinhala, Tamil or English receipts.",
-  });
+  const copy = {
+    en: [
+      "Free POS Software for Sri Lanka | CB POS by CeyByte",
+      "Bill offline on Windows, track stock and customer credit, and print receipts in Sinhala, Tamil or English. CB POS is free for Sri Lankan shops.",
+    ],
+    si: [
+      "ශ්‍රී ලංකාවේ වෙළඳසැල් සඳහා නොමිලේ POS මෘදුකාංගය | CB POS",
+      "අන්තර්ජාලය නැතිවත් Windows පරිගණකයෙන් බිල් ලියන්න. තොග හා ණය ගනුදෙනු සටහන් කර සිංහල, දෙමළ හෝ ඉංග්‍රීසි භාෂාවෙන් රිසිට්පත් මුද්‍රණය කරන්න.",
+    ],
+    ta: [
+      "இலங்கைக் கடைகளுக்கான இலவச POS மென்பொருள் | CB POS",
+      "இணைய இணைப்பு இல்லாமலும் Windows கணினியில் விற்பனையைப் பதிவு செய்யலாம். சரக்கு இருப்பையும் கடனையும் கண்காணித்து தமிழ், சிங்களம் அல்லது ஆங்கிலத்தில் ரசீது அச்சிடலாம்.",
+    ],
+  } as const;
+  const [title, description] = copy[locale as keyof typeof copy] ?? copy.en;
+  const base = buildMetadata({ locale, path: "/", title, description });
   return {
     ...base,
     title: {
-      default: "CeyByte — Free Point of Sale Software for Sri Lankan Shops (CB\u00a0POS)",
+      default: title,
       template: "%s · CeyByte",
     },
     robots: { index: true, follow: true },

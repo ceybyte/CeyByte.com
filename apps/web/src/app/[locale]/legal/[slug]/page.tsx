@@ -1,3 +1,4 @@
+import { buildMetadata } from "@/lib/metadata";
 import React from "react";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -35,10 +36,12 @@ export async function generateMetadata({ params }: LegalPageProps) {
   const t = await getTranslations({ locale });
   const title = t(doc.titleKey as Parameters<typeof t>[0]);
 
-  return {
+  return buildMetadata({
+    locale,
+    path: `/legal/${slug}`,
     title: `${title} | CB\u00A0POS`,
     description: `Official ${title} for CB\u00A0POS and Ceylon Byte platform services.`,
-  };
+  });
 }
 
 export default async function LegalSlugPage({ params }: LegalPageProps) {

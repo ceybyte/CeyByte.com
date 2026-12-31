@@ -15,12 +15,15 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  return buildMetadata({
-    locale,
-    path: "/login",
-    title: "Sign in — CB POS",
-    description: "Sign in or create an account to manage your CB POS merchant listing and feedback.",
-  });
+  return {
+    ...buildMetadata({
+      locale,
+      path: "/login",
+      title: "Sign in — CB POS",
+      description: "Sign in or create an account to manage your CB POS merchant listing and feedback.",
+    }),
+    robots: { index: false, follow: true },
+  };
 }
 
 type Props = {

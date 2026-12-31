@@ -14,12 +14,15 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  return buildMetadata({
-    locale,
-    path: "/feedback/new",
-    title: "Send Feedback",
-    description: "Report a problem or suggest a feature for CB POS.",
-  });
+  return {
+    ...buildMetadata({
+      locale,
+      path: "/feedback/new",
+      title: "Send Feedback",
+      description: "Report a problem or suggest a feature for CB POS.",
+    }),
+    robots: { index: false, follow: true },
+  };
 }
 
 export default async function NewFeedbackPage({ params }: { params: Promise<{ locale: string }> }) {

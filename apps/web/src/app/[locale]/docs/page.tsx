@@ -1,3 +1,4 @@
+import { buildMetadata } from "@/lib/metadata";
 import {WhatsAppInvite} from "@/components/brand/whatsapp";
 import guide from "@/lib/guide-version.json";
 import React from "react";
@@ -13,10 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "docs.hub" });
 
-  return {
-    title: `${t("title")} | CB POS`,
-    description: t("lead"),
-  };
+  return buildMetadata({ locale, path: `/docs`, title: `${t("title")} | CB POS`, description: t("lead") });
 }
 
 export default async function DocsHubPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -3,7 +3,8 @@ import { shopKeys } from "@/components/features/shops";
 export const dynamic = "force-static";
 
 import type { MetadataRoute } from "next";
-import { getBlogPosts } from "@/features/blog/source";
+import { getArticles } from "@/features/docs/source";
+import { getAllBlogSlugs } from "@/features/blog/source";
 import { routing } from "@/i18n/routing";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ceybyte.com";
@@ -19,10 +20,10 @@ const STATIC_PATHS = [
   "/docs/shortcuts/print/",
   "/releases/",
   "/feedback/",
-  "/feedback/new/",
   "/donate/",
   "/blog/",
-  "/login/",
+  "/download/",
+  "/legal/eula/",
   "/legal/terms/",
   "/legal/privacy/",
   "/legal/tax-disclaimer/",
@@ -31,29 +32,21 @@ const STATIC_PATHS = [
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const entries: MetadataRoute.Sitemap = [];
-
-  for (const path of STATIC_PATHS) {
-    const alternates: Record<string, string> = {};
-    for (const locale of routing.locales) {
-      alternates[locale] = `${SITE_URL}/${locale}${path}`;
-    }
-
-    entries.push({
-      url: `${SITE_URL}/en${path}`,
-      lastModified: new Date(),
-      changeFrequency: path === "/" ? "daily" : "weekly",
-      priority: path === "/" ? 1.0 : 0.7,
-      alternates: {
-        languages: alternates,
-      },
-    });
+  const paths = new Set(STATIC_PATHS);
+  // Match the static parameters exported by the article and blog routes.
+  for (const article of getArticles("en")) {
+    paths.add(`/docs/${article.categorySlug}/${article.slug}/`);
   }
+  for (const { slug } of getAllBlogSlugs()) paths.add(`/blog/${slug}/`);
 
-  for (const locale of routing.locales) {
-    for (const post of getBlogPosts(locale)) {
-      entries.push({ url: `${SITE_URL}/${locale}/blog/${post.slug}/` });
-    }
-  }
-  return entries;
+  return Array.from(paths).flatMap((path) => {
+    const languages = Object.fromEntries(
+      routing.locales.map((locale) => [locale, `${SITE_URL}/${locale}${path}`]),
+    );
+    languages["x-default"] = `${SITE_URL}/en${path}`;
+    return routing.locales.map((locale) => ({
+      url: `${SITE_URL}/${locale}${path}`,
+      alternates: { languages },
+    }));
+  });
 }

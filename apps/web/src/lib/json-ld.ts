@@ -11,11 +11,6 @@ export function websiteSchema(locale: string) {
     name: "CeyByte",
     alternateName: "CB POS",
     url: `${SITE_URL}/${locale}/`,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${SITE_URL}/${locale}/docs?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
   } as const;
 }
 
@@ -26,7 +21,7 @@ export function organizationSchema() {
     name: "Ceylon Byte",
     alternateName: "CeyByte",
     url: SITE_URL,
-    logo: `${SITE_URL}/logo.png`,
+    logo: `${SITE_URL}/icon.png`,
     foundingLocation: { "@type": "Place", name: "Sri Lanka" },
   } as const;
 }
