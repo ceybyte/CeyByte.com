@@ -1,3 +1,4 @@
+import { getBlogPosts } from "@/features/blog/source";
 import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
@@ -47,12 +48,13 @@ type Props = {
 export default async function FeaturesPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
+  const costGuide = getBlogPosts(locale).find((post) => post.translationKey === "pos-cost-sri-lanka");
 
   return (
     <div className="bg-canvas min-h-[calc(100vh-var(--header-h))]">
       <FeaturesHero />
       <CategorySwitcher />
-      <FeaturesSpecMatrix />
+      <FeaturesSpecMatrix costSlug={costGuide?.slug} />
       <FinalBannerSection />
     </div>
   );

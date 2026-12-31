@@ -1,3 +1,4 @@
+import { SetupCost } from "@/features/blog/components/SetupCost";
 import { Artwork, ProductFigure } from "@/features/blog/components/Artwork";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -187,6 +188,7 @@ export default async function BlogPostPage({
             <ProductFigure post={post} />
             <div dangerouslySetInnerHTML={{ __html: split > 0 ? body.slice(split) : body }} />
           </div>
+          {post.translationKey === "pos-cost-sri-lanka" && <SetupCost />}
           {/* Share Buttons */}
           <ShareButtons
             title={post.title}
