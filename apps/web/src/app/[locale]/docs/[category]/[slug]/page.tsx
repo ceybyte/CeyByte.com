@@ -1,3 +1,4 @@
+import { buildMetadata } from "@/lib/metadata";
 import React from "react";
 import guide from "@/lib/guide-version.json";
 import Link from "next/link";
@@ -52,10 +53,13 @@ export async function generateMetadata({ params }: DocPageProps) {
   const article = getArticle(category, slug, locale);
   if (!article) return {};
 
-  return {
+  return buildMetadata({
+    locale,
+    path: `/docs/${category}/${slug}`,
     title: `${article.title} | CB POS Help`,
     description: article.summary,
-  };
+    ogImage: `/og/${article.isFallback ? "en" : locale}/${slug}.png`,
+  });
 }
 
 export default async function DocArticlePage({ params }: DocPageProps) {
@@ -75,7 +79,7 @@ export default async function DocArticlePage({ params }: DocPageProps) {
   const isTax = isTaxArticle(article);
 
   // Strip leading H1 from markdown so the page maintains exactly ONE <h1> element (AC-05.3)
-  const cleanBodyMd = article.bodyMd.replace(/^#\s+[^\n]+\n+/, "");
+  const cleanBodyMd = article.bodyMd.replace(/^#\s+[^\n]+\n+/, "").replace(/^# \/ /gm, "## ");
   const { html, toc } = await processMarkdown(cleanBodyMd, {
     locale,
     autoTaxDisclaimer: false,

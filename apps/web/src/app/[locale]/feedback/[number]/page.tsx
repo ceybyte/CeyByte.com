@@ -21,12 +21,15 @@ export async function generateMetadata({
   params: Promise<{ locale: string; number: string }>;
 }): Promise<Metadata> {
   const { locale, number } = await params;
-  return buildMetadata({
-    locale,
-    path: `/feedback/${number}`,
-    title: `Ticket ${number}`,
-    description: `Status, progression timeline, and Ceybyte team updates for ticket ${number}.`,
-  });
+  return {
+    ...buildMetadata({
+      locale,
+      path: `/feedback/${number}`,
+      title: `Ticket ${number}`,
+      description: `Status, progression timeline, and Ceybyte team updates for ticket ${number}.`,
+    }),
+    robots: { index: false, follow: true },
+  };
 }
 
 export default async function FeedbackDetailPage({

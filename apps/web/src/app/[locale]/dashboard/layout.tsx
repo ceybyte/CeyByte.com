@@ -8,6 +8,7 @@ export function generateStaticParams() {
 }
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Merchant Dashboard — CB POS",
   description: "Manage your CB POS merchant listing, visibility, tickets, and donations.",
 };

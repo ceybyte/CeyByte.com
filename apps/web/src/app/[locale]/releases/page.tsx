@@ -20,12 +20,26 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
+  const copy = {
+    en: [
+      "Releases and Changelog",
+      "All released versions of CB POS for Windows, with SHA-256 installer checksums, integrity verification commands, and full changelogs.",
+    ],
+    si: [
+      "CB POS අනුවාද සහ වෙනස්කම්",
+      "Windows සඳහා නිකුත් කළ CB POS අනුවාද, ඒවායේ වෙනස්කම් සහ ස්ථාපන ගොනු පරීක්ෂා කිරීමට අවශ්‍ය SHA-256 අගයන් බලන්න.",
+    ],
+    ta: [
+      "CB POS பதிப்புகளும் மாற்றங்களும்",
+      "Windows கணினிகளுக்கான CB POS பதிப்புகள், ஒவ்வொரு பதிப்பிலும் உள்ள மாற்றங்கள் மற்றும் நிறுவல் கோப்புகளின் SHA-256 மதிப்புகளைப் பார்க்கலாம்.",
+    ],
+  } as const;
+  const [title, description] = copy[locale as keyof typeof copy] ?? copy.en;
   return buildMetadata({
     locale,
     path: "/releases",
-    title: "Releases and Changelog",
-    description:
-      "All released versions of CB POS for Windows, with SHA-256 installer checksums, integrity verification commands, and full changelogs.",
+    title,
+    description,
   });
 }
 

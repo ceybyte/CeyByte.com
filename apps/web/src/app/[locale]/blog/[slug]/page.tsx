@@ -39,7 +39,7 @@ export async function generateMetadata({
     path: `/blog/${slug}`,
     title: post.title,
     description: post.excerpt,
-    ogImage: post.ogImageKey || undefined,
+    ogImage: post.ogImageKey || `/og/${locale}/${slug}.png`,
   });
 }
 
@@ -76,14 +76,19 @@ export default async function BlogPostPage({
     stories: t("tags.stories"),
   };
   const related = getRelatedPosts(post.slug, post.tags, locale, 3);
-  const body = post.html.replace(/^\s*<h1\b[^>]*>[\s\S]*?<\/h1>/i, "");
+  const body = post.html
+    .replaceAll('href="/donations"', `href="/${locale}/donate/"`)
+    .replaceAll('href="/docs/hardware/receipt-printer"', `href="/${locale}/docs/hardware/receipt-printer/"`)
+    .replace(/^\s*<h1\b[^>]*>[\s\S]*?<\/h1>/i, "");
   const split = body.match(/^\s*(?:<h2\b[^>]*>[\s\S]*?<\/h2>\s*)?<p\b[^>]*>[\s\S]*?<\/p>/i)?.[0].length ?? 0;
-  const currentUrl = `https://ceybyte.com/${locale}/blog/${post.slug}`;
+  const currentUrl = `https://ceybyte.com/${locale}/blog/${post.slug}/`;
 
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: post.title,
+    inLanguage: locale,
+    image: `https://ceybyte.com/og/${locale}/${post.slug}.png`,
     description: post.excerpt,
     datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
     author: post.author
@@ -98,7 +103,7 @@ export default async function BlogPostPage({
       name: "Ceylon Byte",
       logo: {
         "@type": "ImageObject",
-        url: "https://ceybyte.com/brand/logo.png",
+        url: "https://ceybyte.com/icon.png",
       },
     },
     mainEntityOfPage: {
