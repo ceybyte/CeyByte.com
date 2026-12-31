@@ -26,3 +26,20 @@ The homepage leads with cost, reordering, receipt hardware and offline sales. It
 ## Product references
 
 Check [stock control](https://ceybyte.com/en/docs/products-inventory/stock-control/), [imports](https://ceybyte.com/en/docs/products-inventory/product-catalog/), [printers](https://ceybyte.com/en/docs/hardware/receipt-printer/), [multiple tills](https://ceybyte.com/en/docs/multiple-tills/lan-sync-or-network-mode/), [checkout](https://ceybyte.com/en/docs/cashiering/checkout/), [credit](https://ceybyte.com/en/docs/customers/credit-and-loyalty/) and [installer hashes](https://learn.microsoft.com/en-us/powershell/module/Microsoft.PowerShell.Utility/Get-FileHash) when editing answers.
+
+## Follow-up on 31 December 2026
+
+Agent Reach's public Facebook search provider reported a rate limit on the narrower shop-equipment search. The remaining queued searches returned no results under that limit. No accounts, cookies or private group content were used. The ten-thread sample above remains unchanged.
+
+For the next sample, count one original buyer request per thread. Exclude seller promotions and copied posts. Save the public permalink, language, date, shop type and question category without names or contact details. Seek Tamil-language requests about receipt printing and credit records before drawing conclusions about differences by language.
+
+## Editorial decisions
+
+| Evidence | Website response | How to check usefulness |
+|---|---|---|
+| Cost questions in seven threads | Separate the free licence from equipment, setup and support costs. Include a worked example with explicitly hypothetical prices. | Compare search impressions for cost queries and visits to the demo. |
+| Stock questions in four threads | Show a grocery price change, a pharmacy batch check and a hardware pack conversion. | Inspect guide visits from the three shop pages. |
+| Printer and receipt questions in three threads | Give a paper-width and sample receipt test before a purchase. | Check questions about failed test prints in feedback. |
+| Two requests about multiple locations | Explain why one local network does not establish cross-branch access. | Look for follow-up questions about branch reporting. |
+
+The article library also covers staff permissions, partial credit payments, warranty records and end-of-day checks. These are editorial choices, not additional frequency estimates.
