@@ -1,3 +1,4 @@
+import { taskLinks } from "./topics";
 import rawBlog from "../../../.content/blog.json";
 import type { BlogPost } from "./types";
 
@@ -165,14 +166,21 @@ export function getRelatedPosts(
 ): BlogPost[] {
   const allPosts = getBlogPosts(locale);
   const tagSet = new Set(tags);
+  const current = allPosts.find((post) => post.slug === currentSlug);
+  const preferred = taskLinks(current?.translationKey || currentSlug);
 
   return allPosts
     .filter((p) => p.slug !== currentSlug)
-    .map((p) => ({
-      post: p,
-      score: p.tags.filter((t) => tagSet.has(t)).length,
+    .map((post) => ({
+      post,
+      priority: preferred.indexOf(post.translationKey || post.slug),
+      score: post.tags.filter((t) => tagSet.has(t)).length,
     }))
-    .sort((a, b) => b.score - a.score)
+    .sort(
+      (a, b) =>
+        (a.priority < 0 ? preferred.length : a.priority) - (b.priority < 0 ? preferred.length : b.priority) ||
+        b.score - a.score,
+    )
     .slice(0, limit)
     .map((item) => item.post);
 }

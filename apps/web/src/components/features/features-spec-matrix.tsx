@@ -107,7 +107,7 @@ const rows = [
     "உதவி எங்கே கிடைக்கும்?|வழிகாட்டிகளும் சமூக ஆதரவும்",
   ],
 ] as const;
-export function FeaturesSpecMatrix() {
+export function FeaturesSpecMatrix({ costSlug }: { costSlug?: string }) {
   const lang = language(useLocale()),
     t = copy[lang];
   const [values, setValues] = useState(["", "1", "1"]);
@@ -169,6 +169,18 @@ export function FeaturesSpecMatrix() {
         <span>{t[9]} Rs. 0</span>
       </div>
       <p className="text-muted">{t[10]}</p>
+      {costSlug && (
+        <Link
+          className="text-azure-text mt-4 block w-fit py-3 underline"
+          href={`/blog/${costSlug}/#setup-cost`}
+        >
+          {lang === "si"
+            ? "උපකරණත් එක්ක පළමු අවුරුද්දට යන වියදම බලන්න"
+            : lang === "ta"
+              ? "சாதனங்களுடன் முதல் வருடச் செலவைக் கணித்துப் பாருங்கள்"
+              : "Estimate first-year costs including equipment"}
+        </Link>
+      )}
       <Link className="text-azure-text mt-6 inline-block py-3 underline" href="/demo">
         {demoTitle[lang]}
       </Link>

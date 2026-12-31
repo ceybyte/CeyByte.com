@@ -1,3 +1,4 @@
+import { ShopReading } from "@/features/blog/components/ShopReading";
 import { examples } from "@/components/features/shop-examples";
 import Image from "next/image";
 import { setRequestLocale } from "next-intl/server";
@@ -67,14 +68,19 @@ export default async function Shop({ params }: Props) {
             </Link>
           ) : null;
         })}
-        <Link className="block py-5 underline" href={"/blog/" + item.post}>
-          {lang === "en"
-            ? "Read the shop walkthrough"
-            : lang === "si"
-              ? "කඩේදී මේක කරන හැටි බලන්න"
-              : "கடையில் இதைப் பயன்படுத்தும் முறை"}
-        </Link>
       </nav>
+      <ShopReading
+        locale={locale}
+        slugs={[
+          item.post,
+          {
+            grocery: "grocery-existing-pc",
+            pharmacy: "expiry-order-at-checkout",
+            hardware: "two-price-lists",
+            electronics: "find-old-receipt",
+          }[shop],
+        ]}
+      />
     </article>
   );
 }
