@@ -6,7 +6,7 @@ import { setRequestLocale, getTranslations } from "next-intl/server";
 import { ArrowLeft, Clock, Calendar, Tag } from "lucide-react";
 import { routing } from "@/i18n/routing";
 import { buildMetadata } from "@/lib/metadata";
-import { getBlogPostBySlug, getAllBlogSlugs, getRelatedPosts } from "@/features/blog/source";
+import { blogModifiedAt, getBlogPostBySlug, getAllBlogSlugs, getRelatedPosts } from "@/features/blog/source";
 import { AlsoInEnglishBanner } from "@/features/blog/components/AlsoInEnglishBanner";
 import { ShareButtons } from "@/features/blog/components/ShareButtons";
 import { RelatedPosts } from "@/features/blog/components/RelatedPosts";
@@ -90,6 +90,7 @@ export default async function BlogPostPage({
     inLanguage: locale,
     image: `https://ceybyte.com/og/${locale}/${post.slug}.png`,
     description: post.excerpt,
+    dateModified: blogModifiedAt(post),
     datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
     author: post.author
       ? { "@type": "Person", name: post.author.name, url: post.author.url }

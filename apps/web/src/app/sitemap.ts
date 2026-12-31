@@ -4,7 +4,7 @@ export const dynamic = "force-static";
 
 import type { MetadataRoute } from "next";
 import { getArticles } from "@/features/docs/source";
-import { getAllBlogSlugs } from "@/features/blog/source";
+import { getAllBlogSlugs, getBlogPostBySlug, blogModifiedAt } from "@/features/blog/source";
 import { routing } from "@/i18n/routing";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ceybyte.com";
@@ -44,9 +44,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       routing.locales.map((locale) => [locale, `${SITE_URL}/${locale}${path}`]),
     );
     languages["x-default"] = `${SITE_URL}/en${path}`;
-    return routing.locales.map((locale) => ({
-      url: `${SITE_URL}/${locale}${path}`,
-      alternates: { languages },
-    }));
+    const slug = path.match(/^\/blog\/([^/]+)\/$/)?.[1];
+    return routing.locales.map((locale) => {
+      const post = slug ? getBlogPostBySlug(slug, locale) : undefined;
+      return {
+        url: `${SITE_URL}/${locale}${path}`,
+        lastModified: post ? blogModifiedAt(post) : undefined,
+        alternates: { languages },
+      };
+    });
   });
 }
