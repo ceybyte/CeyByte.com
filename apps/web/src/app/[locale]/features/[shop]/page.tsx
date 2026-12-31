@@ -54,8 +54,8 @@ export default async function Shop({ params }: Props) {
           {lang === "en"
             ? "Read the shop walkthrough"
             : lang === "si"
-              ? "උදාහරණය බලන්න (English)"
-              : "எடுத்துக்காட்டைப் படிக்கவும் (English)"}
+              ? "කඩේදී මේක කරන හැටි බලන්න"
+              : "கடையில் இதைப் பயன்படுத்தும் முறை"}
         </Link>
       </nav>
     </article>
