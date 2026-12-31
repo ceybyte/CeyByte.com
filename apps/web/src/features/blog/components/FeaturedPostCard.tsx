@@ -1,10 +1,10 @@
 import { Artwork } from "./Artwork";
 import Link from "next/link";
 
-import type { BlogPost } from "../types";
+import type { BlogPreview } from "../types";
 
 export interface FeaturedPostCardProps {
-  post: BlogPost;
+  post: BlogPreview;
   locale: string;
   featuredLabel?: string;
   readingTimeLabel?: string;

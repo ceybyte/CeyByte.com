@@ -1,7 +1,22 @@
 import Image from "next/image";
-import type { BlogPost } from "../types";
+import type { BlogPost, BlogPreview } from "../types";
 
 const topics = new Map<string, [string, string?, string?]>([
+  ["choose-free-pos", ["choose-free-pos"]],
+  ["pos-cost-sri-lanka", ["pos-cost-sri-lanka"]],
+  ["free-or-paid-pos", ["free-or-paid-pos"]],
+  ["move-credit-book", ["move-credit-book"]],
+  ["grocery-existing-pc", ["grocery-existing-pc"]],
+  ["choose-receipt-hardware", ["choose-receipt-hardware"]],
+  ["offline-vs-cloud-pos", ["offline-vs-cloud-pos"]],
+  ["check-excel-import", ["check-excel-import"]],
+  ["reorder-before-delivery", ["reorder-before-delivery"]],
+  ["cash-card-one-bill", ["cash-card-one-bill"]],
+  ["first-shift-permissions", ["first-shift-permissions"]],
+  ["short-delivery-check", ["short-delivery-check"]],
+  ["find-old-receipt", ["find-old-receipt"]],
+  ["count-a-shelf", ["count-a-shelf"]],
+  ["two-price-lists", ["two-price-lists"]],
   ["why-cb-pos-is-free-forever", ["free", "04_pos_checkout", "CB POS checkout"]],
   ["how-cb-pos-works-out-vat-and-sscl-from-mrp", ["tax", "tax", "Sales and tax settings in CB POS"]],
   ["shop-story-perera-grocery-kandy", ["shop", "05_pos_payment", "Taking a payment at the counter"]],
@@ -20,12 +35,12 @@ const topics = new Map<string, [string, string?, string?]>([
   ["expiry-order-at-checkout", ["expiry"]],
 ]);
 const fallback = ["founder", "network", "free", "profit", "backup", "credit"];
-export function coverPath(post: BlogPost) {
+export function coverPath(post: BlogPreview) {
   const key = post.translationKey || post.slug;
   const index = Array.from(key).reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0) % fallback.length;
   return "/journal/" + ((topics.get(post.slug) ?? topics.get(key))?.[0] ?? fallback[index]) + ".svg";
 }
-export function Artwork({ post, priority = false }: { post: BlogPost; priority?: boolean }) {
+export function Artwork({ post, priority = false }: { post: BlogPreview; priority?: boolean }) {
   return (
     <div className={priority ? "journal-lead overflow-hidden rounded-xl" : "overflow-hidden rounded-xl"}>
       <Image

@@ -5,7 +5,7 @@ import { routing } from "@/i18n/routing";
 import { buildMetadata } from "@/lib/metadata";
 import { getBlogPosts, getAlsoInEnglishPosts } from "@/features/blog/source";
 import { BlogView } from "@/features/blog/components/BlogView";
-import type { TagItem } from "@/features/blog/types";
+import { blogPreview, type TagItem } from "@/features/blog/types";
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -32,8 +32,8 @@ export default async function BlogIndexPage({ params }: { params: Promise<{ loca
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "blog" });
 
-  const posts = getBlogPosts(locale);
-  const alsoInEnglishPosts = getAlsoInEnglishPosts(locale);
+  const posts = getBlogPosts(locale).map(blogPreview);
+  const alsoInEnglishPosts = getAlsoInEnglishPosts(locale).map(blogPreview);
 
   const tagItems: TagItem[] = [
     { key: "all", label: t("tags.all") },
