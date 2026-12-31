@@ -1,3 +1,4 @@
+import { examples } from "@/components/features/shop-examples";
 import Image from "next/image";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/routing";
@@ -10,20 +11,26 @@ export function generateStaticParams() {
 }
 export async function generateMetadata({ params }: Props) {
   const { locale, shop } = await params;
-  const [title, description] = shops[shop][language(locale)];
-  return buildMetadata({ locale, path: "/features/" + shop, title: title + " | CB POS", description });
+  const [, description] = shops[shop][language(locale)];
+  return buildMetadata({
+    locale,
+    path: "/features/" + shop,
+    title: examples[shop][language(locale)][0] + " | CB POS",
+    description,
+  });
 }
 export default async function Shop({ params }: Props) {
   const { locale, shop } = await params;
   setRequestLocale(locale);
   const lang = language(locale),
     item = shops[shop];
-  const [title, lead] = item[lang];
+  const [, lead] = item[lang];
+  const [title, question, ...steps] = examples[shop][lang];
   return (
     <article className="mx-auto max-w-6xl px-5 py-16">
       <div className="grid gap-10 lg:grid-cols-[2fr_3fr] lg:items-center">
         <div>
-          <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="text-3xl leading-snug font-semibold tracking-tight sm:text-4xl">{title}</h1>
           <p className="my-6 text-lg leading-relaxed">{lead}</p>
           <Link href="/demo" className="text-azure-text py-3 underline">
             {demoTitle[lang]}
@@ -40,6 +47,16 @@ export default async function Shop({ params }: Props) {
           />
         </a>
       </div>
+      <section className="border-hairline mt-14 border-y py-10">
+        <h2 className="text-2xl leading-snug font-semibold">{question}</h2>
+        <ol className="marker:text-azure-text mt-6 grid list-decimal gap-6 pl-6 leading-8 marker:font-semibold md:grid-cols-3 md:gap-12">
+          {steps.map((step) => (
+            <li className="pl-1" key={step}>
+              {step}
+            </li>
+          ))}
+        </ol>
+      </section>
       <nav className="divide-hairline mt-12 divide-y text-lg">
         {item.guides.map((path) => {
           const [category, slug] = path.split("/");
