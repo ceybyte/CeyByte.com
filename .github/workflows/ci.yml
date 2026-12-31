@@ -25,6 +25,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: python3 scripts/test_guides.py
+      - run: python3 scripts/test_retail_guides.py
       - run: bun run build:content
       - run: bun run typecheck
       - run: bun run test

@@ -2,10 +2,10 @@ import { Artwork } from "./Artwork";
 import React from "react";
 import Link from "next/link";
 
-import type { BlogPost } from "../types";
+import type { BlogPreview } from "../types";
 
 export interface PostCardProps {
-  post: BlogPost;
+  post: BlogPreview;
   locale: string;
   tagLabel?: string;
   readingTimeLabel?: string;

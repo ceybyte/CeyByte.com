@@ -65,26 +65,31 @@ export function HeroSection() {
             {t("title")}
           </h1>
           <p className="mt-8 max-w-lg text-lg leading-relaxed">{t("lead")}</p>
-          <Button
-            asChild
-            size="xl"
-            variant="primary"
-            id="hero-cta"
-            className="mt-8 max-w-full px-5 text-center whitespace-normal"
-          >
-            <a
-              href={`/${locale}/download`}
-              onClick={(event) => {
-                event.preventDefault();
-                openGate();
-              }}
+          <div className="mt-8 flex flex-wrap items-center gap-x-3">
+            <Button
+              asChild
+              size="xl"
+              variant="primary"
+              id="hero-cta"
+              className="max-w-full px-5 text-center whitespace-normal"
             >
-              {t("cta")}
-            </a>
-          </Button>
-          <Link href="/features" className="ml-4 inline-block py-3 hover:underline">
-            {t("secondary")}
-          </Link>
+              <a
+                href={`/${locale}/download`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  openGate();
+                }}
+              >
+                {t("cta")}
+              </a>
+            </Button>
+            <Link
+              href="/demo"
+              className="text-azure-text inline-block py-3 underline underline-offset-4 sm:ml-4"
+            >
+              {t("trySale")}
+            </Link>
+          </div>
           <Link href="/releases" className="text-muted mt-4 block text-sm hover:underline">
             Windows 10+ / CB POS v{release.version}
             {release.exe_size ? ` / ${Math.round(release.exe_size / 1048576)} MB` : ""}

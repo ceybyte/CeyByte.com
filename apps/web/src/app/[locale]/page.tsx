@@ -21,7 +21,7 @@ export default async function HomePage({ params }: Props) {
       <BentoGrid />
       <HowItWorksSection sizeMb={Math.round(release.exe_size / 1048576)} />
       <FounderSection locale={locale} />
-      <FaqSection />
+      <FaqSection locale={locale} />
       <FinalBannerSection />
     </>
   );

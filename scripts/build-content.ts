@@ -4,6 +4,7 @@ import { releaseCopy } from "../packages/shared/src/release-copy";
 // Extracts categories, docs articles, blog posts, and releases from D1 (or fallback fixtures).
 // Emits static json into apps/web/.content/{categories,docs,blog,releases}.json for the build pipeline (02-TRD §6).
 
+import { retailGuides } from "./retail-guides";
 import stable from "../packages/shared/src/stable.json";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -250,6 +251,7 @@ async function run() {
     throw new Error("Cannot read production blog posts from D1");
   const blogPool: Array<Record<string, unknown> & { locale?: string }> = rawBlog ?? [
     ...(fallbackData?.blog ?? []),
+    ...retailGuides,
   ];
 
   // Offline development only. A successful CMS query, even an empty list, is authoritative.

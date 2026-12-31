@@ -1,52 +1,60 @@
-"use client";
-
-import { useTranslations } from "next-intl";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-
-import { Reveal } from "@/components/motion/reveal";
+import { Plus } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { Link } from "@/i18n/routing";
 import { JsonLd, faqSchema } from "@/lib/json-ld";
 
-export function FaqSection() {
-  const t = useTranslations("home.faq");
+const topics = [
+  ["1", "/demo/"],
+  ["6", "/docs/products-inventory/stock-control/"],
+  ["5", "/docs/hardware/receipt-printer/"],
+  ["2", "/docs/backup-restore/backup-and-restore/"],
+  ["7", "/docs/products-inventory/product-catalog/"],
+  ["8", "/docs/multiple-tills/lan-sync-or-network-mode/"],
+  ["9", "/docs/cashiering/checkout/"],
+  ["10", "/docs/customers/credit-and-loyalty/"],
+  ["3", "/legal/tax-disclaimer/"],
+  ["4", "/releases/"],
+] as const;
 
-  const faqItems = [
-    { id: "item-1", q: t("1.q"), a: t("1.a") },
-    { id: "item-2", q: t("2.q"), a: t("2.a") },
-    { id: "item-3", q: t("3.q"), a: t("3.a") },
-    { id: "item-4", q: t("4.q"), a: t("4.a") },
-    { id: "item-5", q: t("5.q"), a: t("5.a") },
-  ];
-
+export async function FaqSection({ locale }: { locale: string }) {
+  const t = await getTranslations({ locale, namespace: "home.faq" });
+  const items = topics.map(([id, href]) => ({
+    id,
+    href,
+    q: t(`${id}.q`),
+    a: t(`${id}.a`),
+    link: t(`${id}.link`),
+  }));
   return (
-    <section className="bg-surface relative py-20 sm:py-28">
-      {/* SEO Schema.org FAQPage Rich Snippet */}
-      <JsonLd schema={faqSchema(faqItems)} />
-
+    <section id="faq" aria-labelledby="faq-heading" className="bg-surface scroll-mt-24 py-16 sm:py-24">
+      <JsonLd schema={faqSchema(items)} />
       <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <div className="mb-10">
-            <h2 className="text-display text-text text-3xl font-bold tracking-tight sm:text-4xl">
-              {t("title")}
-            </h2>
-          </div>
-        </Reveal>
-
-        <Reveal delay={0.1}>
-          <div className="w-full">
-            <Accordion type="single" collapsible className="w-full">
-              {faqItems.map((item) => (
-                <AccordionItem key={item.id} value={item.id} className="border-0 py-2">
-                  <AccordionTrigger className="text-text hover:text-azure-text py-4 text-base font-semibold transition-colors hover:no-underline sm:text-lg">
-                    {item.q}
-                  </AccordionTrigger>
-                  <AccordionContent className="text-muted pb-4 text-sm leading-relaxed sm:text-base">
-                    {item.a}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </div>
-        </Reveal>
+        <h2
+          id="faq-heading"
+          className="text-display text-text mb-8 text-3xl leading-snug font-bold sm:text-4xl"
+        >
+          {t("title")}
+        </h2>
+        <div className="divide-hairline border-hairline divide-y border-y">
+          {items.map(({ id, href, q, a, link }) => (
+            <details name="shop-questions" key={id} className="group">
+              <summary className="text-text hover:text-azure-text flex cursor-pointer list-none items-start justify-between gap-4 py-5 pr-2 text-base leading-relaxed font-semibold sm:text-lg [&::-webkit-details-marker]:hidden">
+                {q}
+                <Plus
+                  className="text-muted mt-1 size-5 shrink-0 group-open:rotate-45 motion-safe:transition-transform"
+                  aria-hidden
+                />
+              </summary>
+              <p className="text-muted max-w-prose text-base leading-8">{a}</p>
+              <Link
+                href={href}
+                className="text-azure-text mb-3 inline-flex min-h-11 items-center py-2 font-medium underline underline-offset-4"
+              >
+                {link}
+              </Link>
+            </details>
+          ))}
+        </div>
       </div>
     </section>
   );

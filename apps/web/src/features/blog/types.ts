@@ -32,3 +32,19 @@ export type TagItem = {
   key: string;
   label: string;
 };
+
+// Keep Markdown, HTML and the table of contents out of the client-side search list.
+export function blogPreview({
+  id,
+  slug,
+  translationKey,
+  title,
+  excerpt,
+  tags,
+  author,
+  readingMinutes,
+  publishedAt,
+}: BlogPost) {
+  return { id, slug, translationKey, title, excerpt, tags, author, readingMinutes, publishedAt };
+}
+export type BlogPreview = Pick<BlogPost, keyof ReturnType<typeof blogPreview>>;

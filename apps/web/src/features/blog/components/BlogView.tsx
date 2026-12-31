@@ -5,11 +5,11 @@ import React, { useState, useMemo } from "react";
 import { TagFilterBar } from "./TagFilterBar";
 import { FeaturedPostCard } from "./FeaturedPostCard";
 import { PostCard } from "./PostCard";
-import type { BlogPost, TagItem } from "../types";
+import type { BlogPreview, TagItem } from "../types";
 
 export interface BlogViewProps {
-  posts: BlogPost[];
-  alsoInEnglishPosts: BlogPost[];
+  posts: BlogPreview[];
+  alsoInEnglishPosts: BlogPreview[];
   locale: string;
   tagItems: TagItem[];
   copy: {
@@ -25,7 +25,7 @@ export function BlogView({ posts, alsoInEnglishPosts, locale, tagItems, copy }: 
   const t = useTranslations("blog");
   const [query, setQuery] = useState("");
   const term = query.trim().toLocaleLowerCase();
-  const matches = (post: BlogPost) =>
+  const matches = (post: BlogPreview) =>
     [post.title, post.excerpt, ...post.tags].join(" ").toLocaleLowerCase().includes(term);
   const [activeTag, setActiveTag] = useState<string>("all");
 
