@@ -70,8 +70,8 @@
   "home": {
     "hero": {
       "badge": "CEYBYTE OPEN PLATFORM · 100% FREE FOR SRI LANKA",
-      "title": "Offline POS for Sri Lanka",
-      "lead": "CB POS is free Windows software for billing, stock checks and receipts. You can keep selling without an internet connection.",
+      "title": "Free offline POS for Sri Lanka",
+      "lead": "Run your shop on a Windows PC with CB POS. Bill customers, check stock and record credit sales even when the internet is down. Print receipts in Sinhala, Tamil or English.",
       "cta": "Download CB POS",
       "ctaMeta": "Windows 10 or later · v{version} · {sizeMb} MB",
       "secondary": "See all features",
@@ -92,7 +92,9 @@
       "shops": "Find shops using CB POS",
       "enlarge": "Open full screenshot",
       "recovery": "Pick up the bill after a power cut",
-      "recoveryBody": "With autosave on, CB POS remembers the items in an unfinished sale. When you reopen the app, check the total and press Enter to carry on."
+      "recoveryBody": "With autosave on, CB POS remembers the items in an unfinished sale. When you reopen the app, check the total and press Enter to carry on.",
+      "trySale": "Try a sample sale",
+      "shopTypes": "See how CB POS works in your shop"
     },
     "stats": {
       "tagArchitecture": "OFFLINE SQLITE",

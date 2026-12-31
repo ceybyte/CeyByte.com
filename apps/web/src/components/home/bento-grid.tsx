@@ -1,3 +1,5 @@
+import { Link } from "@/i18n/routing";
+import { language, shops, shopKeys } from "@/components/features/shops";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { TaxCard } from "./bento/tax-card";
@@ -50,6 +52,25 @@ export function BentoGrid() {
           );
         })}
         <TaxCard />
+        <nav aria-labelledby="shop-types" className="border-hairline border-t pt-8">
+          <h2 id="shop-types" className="text-2xl leading-snug font-semibold">
+            {t("hero.shopTypes")}
+          </h2>
+          <div className="mt-3 flex flex-wrap gap-x-7">
+            {shopKeys.map((key) => (
+              <Link
+                className="text-azure-text py-3 underline underline-offset-4"
+                key={key}
+                href={`/features/${key}`}
+              >
+                {shops[key][language(locale)][0]}
+              </Link>
+            ))}
+            <Link className="py-3 font-semibold hover:underline" href="/features">
+              {t("hero.secondary")}
+            </Link>
+          </div>
+        </nav>
       </div>
     </section>
   );
