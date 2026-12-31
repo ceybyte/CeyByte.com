@@ -1,3 +1,5 @@
+import { ShopReading } from "@/features/blog/components/ShopReading";
+import { chapterExamples } from "@/features/blog/topics";
 import { buildMetadata } from "@/lib/metadata";
 import React from "react";
 import guide from "@/lib/guide-version.json";
@@ -170,6 +172,8 @@ export default async function DocArticlePage({ params }: DocPageProps) {
           <div className="py-6">
             <MarkdownRenderer html={html} />
           </div>
+
+          {chapterExamples[slug] && <ShopReading locale={locale} slugs={chapterExamples[slug]} />}
 
           {/* Prev / Next Navigation */}
           <div className="mt-12 grid grid-cols-1 gap-4 border-t border-hairline pt-6 sm:grid-cols-2">
